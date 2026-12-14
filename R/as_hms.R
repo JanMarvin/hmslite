@@ -141,7 +141,7 @@ type_name <- function(x) {
 }
 
 factor_hash <- function(x) {
-  if (!nzchar(system.file(package = "rlang"))) {
+  if (!is_installed("rlang")) {
     return("")
   }
   hash <- getExportedValue("rlang", "hash")

@@ -1,3 +1,11 @@
+is_loaded <- function(pkg) {
+  isNamespaceLoaded(pkg)
+}
+
+is_installed <- function(pkg) {
+  nzchar(system.file(package = pkg))
+}
+
 base_hms_methods <- function() {
   c(
     as.POSIXct = "as.POSIXct.hms",
@@ -16,7 +24,7 @@ base_hms_methods <- function() {
 }
 
 .onLoad <- function(libname, pkgname) {
-  if (!isNamespaceLoaded("hms")) {
+  if (!is_loaded("hms")) {
     methods <- base_hms_methods()
     for (generic in names(methods)) {
       registerS3method(
@@ -26,7 +34,7 @@ base_hms_methods <- function() {
   }
 
   for (pkg in names(lazy_methods())) {
-    if (isNamespaceLoaded(pkg)) {
+    if (is_loaded(pkg)) {
       register_lazy(pkg)
     }
     setHook(
@@ -34,7 +42,7 @@ base_hms_methods <- function() {
       local({
         hooked <- pkg
         function(...) {
-          if (isNamespaceLoaded("hmslite")) {
+          if (is_loaded("hmslite")) {
             register_lazy(hooked)
           }
         }
@@ -58,7 +66,7 @@ base_hms_methods <- function() {
   }
 
   for (pkg in names(lazy_methods())) {
-    if (!isNamespaceLoaded(pkg)) {
+    if (!is_loaded(pkg)) {
       next
     }
     pkg_table <- get(".__S3MethodsTable__.", envir = asNamespace(pkg))

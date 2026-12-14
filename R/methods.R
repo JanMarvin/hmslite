@@ -22,6 +22,9 @@ two_digits <- function(x) {
 }
 
 tic_strings <- function(tics) {
+  if (length(tics) == 0L) {
+    return(character())
+  }
   secs <- tics / 1e6
   shown <- format(secs, scientific = FALSE, digits = 7L)
   digits <- max(min(max(nchar(shown) - 2L), 6L), 0L)

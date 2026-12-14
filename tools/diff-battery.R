@@ -298,6 +298,18 @@ for (i in 1:2500) {
   }
 }
 
+add("empty_shaft", "unclass(pillar::pillar_shaft(hms()))")
+add("empty_shaft_fmt", "format(pillar::pillar_shaft(hms()), width = 10)")
+add("empty_tibble", "capture.output(print(tibble(x = hms())))")
+add("seq_len", "seq(hms(1), length.out = 3)")
+add("seq_by_len", "seq(hms(1), by = hms(2), length.out = 3)")
+add("hms_chr0", "hms(seconds = character())")
+add("parse_ampm", "parse_hms('01:02:03 PM')")
+add("cmp_chr", "hms(1) < '00:00:02'")
+add("div_class", "class(hms(10) / 2)")
+add("plus_class", "class(hms(10) + 1)")
+add("hms_nan_rep", "rep(hms(NA), 2)")
+
 run <- function(code) {
   warns <- character()
   val <- withCallingHandlers(

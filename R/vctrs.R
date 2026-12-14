@@ -97,7 +97,7 @@ lazy_methods <- function() {
 }
 
 register_lazy <- function(pkg) {
-  if (isNamespaceLoaded("hms")) {
+  if (is_loaded("hms")) {
     return(invisible(NULL))
   }
 

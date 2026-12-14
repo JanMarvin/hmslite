@@ -17,6 +17,7 @@ Description: Implements an S3 class for storing and formatting time-of-day
 License: MIT + file LICENSE
 URL: https://github.com/JanMarvin/hmslite
 BugReports: https://github.com/JanMarvin/hmslite/issues
+Depends: R (>= 3.5.0)
 Suggests: testit
 Copyright: inst/COPYRIGHTS
 Encoding: UTF-8

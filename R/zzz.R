@@ -1,3 +1,5 @@
+hook_state <- new.env(parent = emptyenv())
+
 is_loaded <- function(pkg) {
   isNamespaceLoaded(pkg)
 }
@@ -33,21 +35,20 @@ base_hms_methods <- function() {
     }
   }
 
+  hook_state$hooks <- list()
   for (pkg in names(lazy_methods())) {
     if (is_loaded(pkg)) {
       register_lazy(pkg)
     }
-    setHook(
-      packageEvent(pkg, "onLoad"),
-      local({
-        hooked <- pkg
-        function(...) {
-          if (is_loaded("hmslite")) {
-            register_lazy(hooked)
-          }
+    hook_state$hooks[[pkg]] <- local({
+      hooked <- pkg
+      function(...) {
+        if (is_loaded("hmslite")) {
+          register_lazy(hooked)
         }
-      })
-    )
+      }
+    })
+    setHook(packageEvent(pkg, "onLoad"), hook_state$hooks[[pkg]])
   }
 }
 
@@ -80,6 +81,14 @@ base_hms_methods <- function() {
       }
     }
   }
+
+  for (pkg in names(hook_state$hooks)) {
+    event <- packageEvent(pkg, "onLoad")
+    mine <- hook_state$hooks[[pkg]]
+    others <- Filter(function(h) !identical(h, mine), getHook(event))
+    setHook(event, others, "replace")
+  }
+  hook_state$hooks <- list()
 
   invisible(NULL)
 }

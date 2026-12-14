@@ -50,10 +50,13 @@ if (!is_loaded("hms")) {
   if (is_installed("vctrs")) {
     vctrs_table <- get(".__S3MethodsTable__.", envir = asNamespace("vctrs"))
     present <- registered("vec_cast.hms", vctrs_table)
+    load_event <- packageEvent("vctrs", "onLoad")
+    hooks <- getHook(load_event)
     .onUnload()
+    hook_removed <- length(getHook(load_event)) == length(hooks) - 1L
     removed <- !registered("vec_cast.hms", vctrs_table) &&
       !registered("vec_ptype_abbr.hms", vctrs_table)
-    for (hook in getHook(packageEvent("vctrs", "onLoad"))) {
+    for (hook in hooks) {
       hook()
     }
     hooked <- registered("vec_cast.hms", vctrs_table)
@@ -62,6 +65,7 @@ if (!is_loaded("hms")) {
       "vctrs methods are removed on unload and restored by the load hook",
       isTRUE(present), isTRUE(removed), isTRUE(hooked)
     )
+    assert("the load hook is removed on unload", isTRUE(hook_removed))
 
     .onUnload()
     with_mock("is_loaded", function(pkg) pkg == "hms", {
@@ -70,6 +74,7 @@ if (!is_loaded("hms")) {
     })
     none <- !registered("format.hms") &&
       !registered("vec_cast.hms", vctrs_table)
+    .onUnload()
     .onLoad("", "hmslite")
     assert(
       "nothing is registered when hms is already loaded",

@@ -8,7 +8,8 @@
 [![R-CMD-check](https://github.com/JanMarvin/hmslite/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/JanMarvin/hmslite/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/JanMarvin/hmslite/graph/badge.svg)](https://app.codecov.io/gh/JanMarvin/hmslite)
-[![lint](https://github.com/JanMarvin/hmslite/actions/workflows/lint.yaml/badge.svg)](https://github.com/JanMarvin/hmslite/actions/workflows/lint.yaml)
+[![hmslite status
+badge](https://janmarvin.r-universe.dev/hmslite/badges/version)](https://janmarvin.r-universe.dev/hmslite)
 [![hms-compat](https://github.com/JanMarvin/hmslite/actions/workflows/hms-compat.yaml/badge.svg)](https://github.com/JanMarvin/hmslite/actions/workflows/hms-compat.yaml)
 <!-- badges: end -->
 

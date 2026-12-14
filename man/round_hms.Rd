@@ -26,6 +26,10 @@ floor_hms(x, secs = NULL, digits = NULL)
 An object of class \code{hms}.
 }
 \description{
+\code{round_hms()}, \code{trunc_hms()}, \code{floor_hms()} and \code{ceiling_hms()} round
+time-of-day values to a unit given in seconds or as a number of digits.
+}
+\details{
 Exactly one of \code{secs} and \code{digits} must be given. \code{digits} counts
 decimal places of seconds for non-negative values, \code{-1} is tens of
 seconds, \code{-2} minutes, \code{-3} ten minutes, \code{-4} hours, \code{-5} ten hours and

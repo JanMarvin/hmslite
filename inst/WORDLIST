@@ -1,0 +1,14 @@
+CMD
+Codecov
+cli
+compat
+difftime
+dplyr
+hms
+lifecycle
+lintr
+oldrel
+pkgconfig
+rlang
+tibble
+vctrs

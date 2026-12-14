@@ -1,5 +1,11 @@
 #' Convert to a time-of-day vector
 #'
+#' `as_hms()` converts numeric seconds, text, `difftime`, `POSIXt` and
+#' all-`NA` logical vectors to class `hms`. `POSIXt` input is not converted
+#' between time zones: the time of day is taken as printed.
+#' `as.hms()` is a deprecated alias that additionally accepts `tz`, and
+#' warns once per session.
+#'
 #' @param x An object to convert: a numeric vector of seconds, a character
 #'   vector of the form `"HH:MM:SS"`, a `difftime`, a `POSIXt` vector, or a
 #'   logical vector consisting of `NA` only.

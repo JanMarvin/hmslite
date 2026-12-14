@@ -55,7 +55,11 @@ logical vector consisting of \code{NA} only.}
 An object of class \code{hms}.
 }
 \description{
-Convert to a time-of-day vector
+\code{as_hms()} converts numeric seconds, text, \code{difftime}, \code{POSIXt} and
+all-\code{NA} logical vectors to class \code{hms}. \code{POSIXt} input is not converted
+between time zones: the time of day is taken as printed.
+\code{as.hms()} is a deprecated alias that additionally accepts \code{tz}, and
+warns once per session.
 }
 \examples{
 as_hms(3661)

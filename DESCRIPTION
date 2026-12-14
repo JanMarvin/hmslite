@@ -11,12 +11,15 @@ Authors@R: c(
   )
 Description: Implements an S3 class for storing and formatting time-of-day
     values, based on the 'difftime' class. Follows the interface of the
-    'hms' package but uses base R only.
+    'hms' package but uses base R only, so it has no dependencies beyond R
+    itself. Integration with 'vctrs' and 'pillar' is registered when those
+    packages are loaded.
 License: MIT + file LICENSE
 URL: https://github.com/JanMarvin/hmslite
 BugReports: https://github.com/JanMarvin/hmslite/issues
 Suggests: testit
 Copyright: inst/COPYRIGHTS
 Encoding: UTF-8
+Language: en-US
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.2

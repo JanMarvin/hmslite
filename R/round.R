@@ -1,5 +1,9 @@
 #' Round, truncate, floor and ceiling time-of-day values
 #'
+#' `round_hms()`, `trunc_hms()`, `floor_hms()` and `ceiling_hms()` round
+#' time-of-day values to a unit given in seconds or as a number of digits.
+#'
+#' @details
 #' Exactly one of `secs` and `digits` must be given. `digits` counts
 #' decimal places of seconds for non-negative values, `-1` is tens of
 #' seconds, `-2` minutes, `-3` ten minutes, `-4` hours, `-5` ten hours and

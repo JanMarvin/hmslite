@@ -1,0 +1,7 @@
+^\.lintr$
+^README\.Rmd$
+^\.github$
+^codecov\.yml$
+^tools$
+^.*\.Rproj$
+^\.Rproj\.user$

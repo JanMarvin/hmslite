@@ -1,0 +1,23 @@
+Package: hmslite
+Title: Time of Day Values Without Dependencies
+Version: 0.0.1
+Authors@R: c(
+    person("Jan Marvin", "Garbuszus", email = "maintainer@example.com",
+           role = c("aut", "cre")),
+    person("Kirill", "M\u00fcller", role = "ctb",
+           comment = "author of the 'hms' package whose interface is followed"),
+    person("hms authors", role = "cph",
+           comment = "copyright holders of the 'hms' package")
+  )
+Description: Implements an S3 class for storing and formatting time-of-day
+    values, based on the 'difftime' class. Follows the interface of the
+    'hms' package but uses base R only.
+License: MIT + file LICENSE
+URL: https://github.com/JanMarvin/hmslite
+BugReports: https://github.com/JanMarvin/hmslite/issues
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Copyright: inst/COPYRIGHTS
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2

@@ -1,0 +1,65 @@
+#' Round, truncate, floor and ceiling time-of-day values
+#'
+#' Exactly one of `secs` and `digits` must be given. `digits` counts
+#' decimal places of seconds for non-negative values, `-1` is tens of
+#' seconds, `-2` minutes, `-3` ten minutes, `-4` hours, `-5` ten hours and
+#' so on.
+#'
+#' @param x An object of class `hms`.
+#' @param secs Size of the unit to round to, in seconds.
+#' @param digits Number of digits, see Details.
+#' @return An object of class `hms`.
+#' @examples
+#' round_hms(hms(3671.4), digits = -1)
+#' trunc_hms(hms(3671.4), secs = 60)
+#' @export
+round_hms <- function(x, secs = NULL, digits = NULL) {
+  secs <- digits_to_secs(secs, digits)
+  new_hms(round(as.numeric(x) / secs) * secs)
+}
+
+#' @rdname round_hms
+#' @export
+trunc_hms <- function(x, secs = NULL, digits = NULL) {
+  secs <- digits_to_secs(secs, digits)
+  new_hms(trunc(as.numeric(x) / secs) * secs)
+}
+
+#' @rdname round_hms
+#' @export
+ceiling_hms <- function(x, secs = NULL, digits = NULL) {
+  secs <- digits_to_secs(secs, digits)
+  new_hms(ceiling(as.numeric(x) / secs) * secs)
+}
+
+#' @rdname round_hms
+#' @export
+floor_hms <- function(x, secs = NULL, digits = NULL) {
+  secs <- digits_to_secs(secs, digits)
+  new_hms(floor(as.numeric(x) / secs) * secs)
+}
+
+digits_to_secs <- function(secs, digits) {
+  if (is.null(secs) == is.null(digits)) {
+    stop("Exactly one of `secs` or `digits` is required.", call. = FALSE)
+  }
+
+  if (!is.null(secs)) {
+    return(secs)
+  }
+
+  if (!is.numeric(digits) || length(digits) != 1L || is.na(digits) ||
+        digits != round(digits)) {
+    stop("`digits` must be a whole number.", call. = FALSE)
+  }
+
+  if (digits >= -1) {
+    10^-digits
+  } else if (digits == -2) {
+    60
+  } else if (digits == -3) {
+    600
+  } else {
+    3600 * 10^(-digits - 4)
+  }
+}

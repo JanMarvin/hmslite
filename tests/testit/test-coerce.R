@@ -113,3 +113,11 @@ assert(
   "factor errors work without rlang",
   grepl("<factor> to <time>", msg, fixed = TRUE)
 )
+
+assert(
+  "repeated and missing strings keep their positions when parsing",
+  identical(
+    parse_hms(c("01:00:00", "x", "01:00:00", NA, "00:00:01.5")),
+    hms(c(3600, NA, 3600, NA, 1.5))
+  )
+)

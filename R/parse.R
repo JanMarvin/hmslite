@@ -24,11 +24,13 @@ parse_time <- function(x, format) {
     return(hms())
   }
 
+  x <- as.character(x)
+  keys <- unique(x)
   parsed <- strptime(
-    paste("1970-01-01", as.character(x)),
+    paste("1970-01-01", keys),
     format = paste("%Y-%m-%d", format),
     tz = "UTC"
   )
 
-  new_hms(as.numeric(as.POSIXct(parsed)))
+  new_hms(as.numeric(as.POSIXct(parsed))[match(x, keys)])
 }

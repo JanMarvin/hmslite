@@ -190,7 +190,7 @@ ops <- list(
     sprintf("seq(hms(%s), hms(%s), by = hms(%s))", lit(from), lit(from + sample(0:20, 1L) * by), lit(by))
   },
   seq_other = function() sprintf("seq(%s, %s)", hms_code(), pick(c(
-    "length.out = 3", "by = 1", "to = hms(5)", "hms(10), length.out = 2", "by = hms(1), to = hms(3)"
+    "length.out = 3", "by = 1", "to = hms(5), by = hms(-1e5)", "hms(10), length.out = 2", "by = hms(1e5), to = hms(3)"
   ))),
   arith = function() sprintf("%s %s %s", hms_code(), pick(c("+", "-", "*", "/", "%%", "^")), any_code()),
   arith_rev = function() sprintf("%s %s %s", any_code(), pick(c("+", "-", "*", "/")), hms_code()),

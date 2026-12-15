@@ -32,5 +32,8 @@ parse_time <- function(x, format) {
     tz = "UTC"
   )
 
-  new_hms(as.numeric(as.POSIXct(parsed))[match(x, keys)])
+  hours <- parsed$hour + (parsed$mday - 1L) * 24L
+  secs <- parsed$sec + parsed$min * 60 + hours * 3600
+
+  new_hms(secs[match(x, keys)])
 }

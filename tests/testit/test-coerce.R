@@ -63,7 +63,11 @@ assert(
   is.na(parse_hms("foo")),
   is.na(parse_hms("25:00:00")),
   identical(parse_hms(character()), hms()),
-  identical(parse_hms(NA_character_), hms(NA))
+  identical(parse_hms(NA_character_), hms(NA)),
+  identical(
+    unclass(parse_hms("01:37:06.619")),
+    structure(6.619 + 37 * 60 + 1 * 3600, units = "secs")
+  )
 )
 
 assert(

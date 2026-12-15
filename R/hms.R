@@ -142,10 +142,22 @@ is_hms <- function(x) {
   inherits(x, "hms")
 }
 
+bullet_symbols <- function() {
+  unicode <- getOption("cli.unicode")
+  if (is.null(unicode)) {
+    unicode <- l10n_info()[["UTF-8"]]
+  }
+  if (isTRUE(unicode)) {
+    c(info = "\u2139", cross = "\u2716", bullet = "\u2022")
+  } else {
+    c(info = "i", cross = "x", bullet = "*")
+  }
+}
+
 null_message <- function() {
   paste0(
     "`x` must be a vector, not `NULL`.\n",
-    "i Read our FAQ about scalar types ",
+    bullet_symbols()[["info"]], " Read our FAQ about scalar types ",
     "(`?vctrs::faq_error_scalar_type`) to learn more."
   )
 }

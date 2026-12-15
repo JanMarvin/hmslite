@@ -29,13 +29,14 @@ as_hms <- function(x, ...) {
       },
       character(1)
     )
+    symbols <- bullet_symbols()
     stop(
       "Arguments in `...` must be used.\n",
-      "x Problematic argument",
+      symbols[["cross"]], " Problematic argument",
       if (length(shown) > 1L) "s",
       ":\n",
-      paste0("* ", shown, collapse = "\n"),
-      "\ni Did you misspell an argument name?",
+      paste0(symbols[["bullet"]], " ", shown, collapse = "\n"),
+      "\n", symbols[["info"]], " Did you misspell an argument name?",
       call. = FALSE
     )
   }

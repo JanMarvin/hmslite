@@ -9,7 +9,7 @@ as.hms <- function(x, ...) {
     warning(
       paste0(
         "`as.hms()` was deprecated in hms 1.2.0.\n",
-        "i Please use `as_hms()` instead."
+        bullet_symbols()[["info"]], " Please use `as_hms()` instead."
       ),
       call. = FALSE
     )
@@ -43,7 +43,7 @@ is.hms <- function(x) {
     warning(
       paste0(
         "`is.hms()` was deprecated in hms 1.2.0.\n",
-        "i Please use `is_hms()` instead."
+        bullet_symbols()[["info"]], " Please use `is_hms()` instead."
       ),
       call. = FALSE
     )

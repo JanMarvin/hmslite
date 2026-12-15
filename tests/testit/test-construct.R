@@ -131,3 +131,29 @@ assert(
   "attribute order matches hms",
   identical(names(attributes(hms(1))), c("units", "class"))
 )
+
+op <- options(cli.unicode = TRUE)
+unicode_null <- err(new_hms(NULL))
+unicode_dots <- err(as_hms(1, a = 2))
+options(cli.unicode = FALSE)
+ascii_null <- err(new_hms(NULL))
+ascii_dots <- err(as_hms(1, a = 2))
+options(op)
+
+assert(
+  "ascii bullets are used without unicode",
+  grepl("i Read our FAQ", ascii_null, fixed = TRUE),
+  grepl("x Problematic argument:\n* a = 2\ni Did", ascii_dots, fixed = TRUE)
+)
+
+if (l10n_info()[["UTF-8"]]) {
+  assert(
+    "unicode bullets are used with unicode",
+    grepl("\u2139 Read our FAQ", unicode_null, fixed = TRUE),
+    grepl(
+      "\u2716 Problematic argument:\n\u2022 a = 2\n\u2139 Did",
+      unicode_dots,
+      fixed = TRUE
+    )
+  )
+}

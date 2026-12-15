@@ -6,7 +6,13 @@ deprecation_state <- new.env(parent = emptyenv())
 as.hms <- function(x, ...) {
   if (is.null(deprecation_state$as_hms)) {
     deprecation_state$as_hms <- TRUE
-    warning("`as.hms()` is deprecated, use `as_hms()`.", call. = FALSE)
+    warning(
+      paste0(
+        "`as.hms()` was deprecated in hms 1.2.0.\n",
+        "i Please use `as_hms()` instead."
+      ),
+      call. = FALSE
+    )
   }
   UseMethod("as.hms", x)
 }
@@ -34,7 +40,13 @@ as.hms.POSIXlt <- function(x, tz = "", ...) {
 is.hms <- function(x) {
   if (is.null(deprecation_state$is_hms)) {
     deprecation_state$is_hms <- TRUE
-    warning("`is.hms()` is deprecated, use `is_hms()`.", call. = FALSE)
+    warning(
+      paste0(
+        "`is.hms()` was deprecated in hms 1.2.0.\n",
+        "i Please use `is_hms()` instead."
+      ),
+      call. = FALSE
+    )
   }
   is_hms(x)
 }

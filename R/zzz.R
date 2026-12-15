@@ -16,7 +16,6 @@ base_hms_methods <- function() {
     c = "c.hms",
     format = "format.hms",
     print = "print.hms",
-    rep = "rep.hms",
     seq = "seq.hms",
     unique = "unique.hms",
     `[[` = "[[.hms",

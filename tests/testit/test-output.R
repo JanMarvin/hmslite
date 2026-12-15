@@ -1,3 +1,10 @@
+err <- function(expr) {
+  tryCatch({
+    expr
+    ""
+  }, error = function(e) conditionMessage(e))
+}
+
 assert(
   "as.character() formats time of day",
   identical(as.character(hms(1, 2, 3)), "03:02:01"),
@@ -5,7 +12,7 @@ assert(
   identical(as.character(hms(hours = 100)), "100:00:00"),
   identical(as.character(-hms(5)), "-00:00:05"),
   identical(as.character(hms(NA)), NA_character_),
-  identical(as.character(hms()), character())
+  identical(as.character(hms()), logical())
 )
 
 assert(
@@ -57,4 +64,16 @@ assert(
 assert(
   "empty input has no fraction digits",
   identical(tic_strings(numeric()), character())
+)
+
+assert(
+  "formatting fails on non-numeric data as it does for hms",
+  identical(
+    err(format(structure("a", units = "secs", class = c("hms", "difftime")))),
+    "non-numeric argument to binary operator"
+  ),
+  identical(
+    err(format(structure(1i, units = "secs", class = c("hms", "difftime")))),
+    "invalid comparison with complex values"
+  )
 )

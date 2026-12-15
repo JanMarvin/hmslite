@@ -86,3 +86,9 @@ assert(
   "names are not required",
   is.null(names(hms(1:2)))
 )
+
+x <- hms(1:3)
+assert(
+  "assigning NULL is an error",
+  identical(err(x[1] <- NULL), "`x` must be a vector, not `NULL`.")
+)

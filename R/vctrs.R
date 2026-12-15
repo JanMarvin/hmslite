@@ -34,7 +34,7 @@ vec_cast.hms.difftime <- function(x, to, ...) {
 
 #' @export
 vec_cast.hms.double <- function(x, to, ...) {
-  new_hms(as.numeric(x))
+  new_hms(x)
 }
 
 #' @export

@@ -125,3 +125,9 @@ assert(
     hms(c(3600, NA, 3600, NA, 1.5))
   )
 )
+
+assert(
+  "as_hms() keeps names of doubles only",
+  identical(names(as_hms(c(a = 1, b = 2))), c("a", "b")),
+  is.null(names(as_hms(c(a = 1L, b = 2L))))
+)

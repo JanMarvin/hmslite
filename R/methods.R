@@ -1,20 +1,26 @@
 decompose_hms <- function(x) {
-  scaled <- as.numeric(x) * 1e6
+  scaled <- unclass(x)
+  attr(scaled, "units") <- NULL
+  scaled <- scaled * 1e6
   tics <- round(scaled)
-  ok <- !is.na(tics)
-  magnitude <- abs(tics)
 
-  fraction <- magnitude %% 1e6
-  inexact <- ok & fraction == 0 & tics != scaled
-  fraction[inexact] <- 0.25
+  sign <- tics < 0 & !is.na(tics)
+  hours <- trunc(tics / 3.6e9)
+  minutes <- trunc(tics / 6e7)
+  seconds <- trunc(tics / 1e6)
 
-  list(
-    sign = ok & tics < 0,
-    hours = magnitude %/% 3.6e9,
-    minute_of_hour = magnitude %% 3.6e9 %/% 6e7,
-    second_of_minute = magnitude %% 6e7 %/% 1e6,
-    tics = fraction
+  out <- list(
+    sign = sign,
+    hours = abs(hours),
+    minute_of_hour = abs(minutes - hours * 60),
+    second_of_minute = abs(seconds - minutes * 60),
+    tics = abs(tics - seconds * 1e6)
   )
+
+  fake_zero <- out$tics == 0 & tics != scaled
+  out$tics[fake_zero] <- 0.25
+
+  out
 }
 
 two_digits <- function(x) {
@@ -35,7 +41,7 @@ tic_strings <- function(tics) {
 #' @exportS3Method NULL
 as.character.hms <- function(x, ...) {
   if (length(x) == 0L) {
-    return(character())
+    return(logical())
   }
   p <- decompose_hms(x)
   hours <- format(two_digits(p$hours), justify = "right")
@@ -78,6 +84,9 @@ subassign_hms <- function(x, i, value) {
     i <- TRUE
   }
   secs <- as.numeric(x)
+  if (is.null(value)) {
+    stop("`x` must be a vector, not `NULL`.", call. = FALSE)
+  }
   value <- tryCatch(
     as_hms(value),
     error = function(e) {
@@ -109,15 +118,6 @@ c.hms <- function(x, ...) {
     }
   }
   new_hms(as.numeric(unlist(secs)))
-}
-
-#' @exportS3Method NULL
-rep.hms <- function(x, ...) {
-  structure(
-    rep(as.numeric(x), ...),
-    class = c("hms", "difftime"),
-    units = "secs"
-  )
 }
 
 #' @exportS3Method NULL

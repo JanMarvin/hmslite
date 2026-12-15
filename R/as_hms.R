@@ -66,6 +66,9 @@ as_hms.hms <- function(x, ...) {
 #' @rdname as_hms
 #' @export
 as_hms.numeric <- function(x, ...) {
+  if (is.double(x)) {
+    return(new_hms(x))
+  }
   new_hms(as.numeric(x))
 }
 
@@ -129,14 +132,24 @@ as.POSIXlt.hms <- function(x, ...) {
 }
 
 type_name <- function(x) {
-  if (inherits(x, "Date")) {
+  tz <- attr(x, "tzone")[1]
+  if (is.null(tz) || is.na(tz) || !nzchar(tz)) {
+    tz <- "local"
+  }
+
+  if (inherits(x, "hms")) {
+    "time"
+  } else if (inherits(x, "difftime")) {
+    paste0("duration<", attr(x, "units"), ">")
+  } else if (inherits(x, "Date")) {
     "date"
   } else if (inherits(x, "POSIXct")) {
-    tz <- attr(x, "tzone")[1]
-    if (is.na(tz) || !nzchar(tz)) {
-      tz <- "local"
-    }
     paste0("datetime<", tz, ">")
+  } else if (inherits(x, "POSIXlt")) {
+    paste0("POSIXlt<", tz, ">")
+  } else if (length(dim(x)) > 1L) {
+    base <- if (is.double(x)) "double" else typeof(x)
+    paste0(base, "[", paste(c("", dim(x)[-1L]), collapse = ","), "]")
   } else if (is.factor(x)) {
     sub("<>", "", paste0("factor<", factor_hash(x), ">"), fixed = TRUE)
   } else if (is.double(x)) {

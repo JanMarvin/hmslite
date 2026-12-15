@@ -25,13 +25,28 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
   )
   given <- !vapply(args, is.null, logical(1))
 
-  for (nm in names(args)[given]) {
-    arg <- args[[nm]]
-    if (!(is.numeric(arg) || all(is.na(arg)))) {
-      stop("All arguments must be <numeric> or NA", call. = FALSE)
+  lens <- lengths(args[given])
+  first <- which(lens != 1L)[1]
+  if (!is.na(first)) {
+    later <- seq_along(lens) > first & lens != 1L & lens != lens[[first]]
+    if (any(later)) {
+      bad <- which(later)[1]
+      stop(
+        sprintf(
+          "Can't recycle `seconds` (size %d) to match `%s` (size %d).",
+          lens[[first]], names(lens)[bad], lens[[bad]]
+        ),
+        call. = FALSE
+      )
     }
-    if (is.character(arg)) {
-      stop("non-numeric argument to binary operator", call. = FALSE)
+  }
+
+  if (!any(lens == 0L)) {
+    for (nm in names(args)[given]) {
+      arg <- args[[nm]]
+      if (!(is.numeric(arg) || all(is.na(arg)))) {
+        stop("All arguments must be <numeric> or NA", call. = FALSE)
+      }
     }
   }
 
@@ -49,24 +64,18 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
     stop("Can't pass only ", joined, " to `hms()`.", call. = FALSE)
   }
 
-  lens <- lengths(args[given])
-  nonone <- which(lens != 1L)
+  for (nm in names(args)[given]) {
+    if (is.character(args[[nm]])) {
+      stop("non-numeric argument to binary operator", call. = FALSE)
+    }
+  }
+
   n <- if (length(lens) == 0L) {
     0L
-  } else if (length(nonone) == 0L) {
-    1L
+  } else if (any(lens == 0L)) {
+    0L
   } else {
-    lens[[nonone[1]]]
-  }
-  bad <- nonone[lens[nonone] != n]
-  if (length(bad) > 0L) {
-    stop(
-      sprintf(
-        "Can't recycle `%s` (size %d) to match `%s` (size %d).",
-        names(lens)[nonone[1]], n, names(lens)[bad[1]], lens[[bad[1]]]
-      ),
-      call. = FALSE
-    )
+    max(lens)
   }
 
   factors <- c(seconds = 1, minutes = 60, hours = 3600, days = 86400)
@@ -81,11 +90,14 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
 #' @rdname hms
 #' @export
 new_hms <- function(x = numeric()) {
-  if (!is.double(x)) {
+  if (is.null(x)) {
+    stop("`x` must be a vector, not `NULL`.", call. = FALSE)
+  }
+  if (!is.double(x) || is.object(x) || length(dim(x)) > 1L) {
     stop(
       sprintf(
         "`x` must be a vector with type <double>.\nInstead, it has type <%s>.",
-        typeof(x)
+        type_name(x)
       ),
       call. = FALSE
     )

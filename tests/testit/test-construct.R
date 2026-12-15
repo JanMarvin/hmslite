@@ -37,6 +37,55 @@ assert(
   grepl("Can't recycle", err(hms(1:2, 1:3)), fixed = TRUE)
 )
 
+assert(
+  "hms() reports sizes that do not recycle as hms does",
+  identical(
+    err(hms(1:2, 1:3)),
+    "Can't recycle `seconds` (size 2) to match `minutes` (size 3)."
+  ),
+  identical(
+    err(hms(minutes = 1:2, hours = 1:3)),
+    "Can't recycle `seconds` (size 2) to match `hours` (size 3)."
+  ),
+  identical(
+    err(hms(1, numeric(), 1:2)),
+    "Can't recycle `seconds` (size 0) to match `hours` (size 2)."
+  ),
+  identical(
+    err(hms("a", numeric())),
+    "non-numeric argument to binary operator"
+  ),
+  identical(
+    err(hms(NA_character_, 1)),
+    "non-numeric argument to binary operator"
+  )
+)
+
+assert(
+  "new_hms() names the type of rejected input",
+  identical(
+    err(new_hms(NULL)),
+    "`x` must be a vector, not `NULL`."
+  ),
+  grepl("type <time>", err(new_hms(hms(1))), fixed = TRUE),
+  grepl(
+    "type <duration<mins>>",
+    err(new_hms(as.difftime(1, units = "mins"))),
+    fixed = TRUE
+  ),
+  grepl("type <date>", err(new_hms(as.Date(1))), fixed = TRUE),
+  grepl(
+    "type <POSIXlt<UTC>>",
+    err(new_hms(as.POSIXlt(as.POSIXct(1, tz = "UTC")))),
+    fixed = TRUE
+  ),
+  grepl(
+    "type <double[,2]>",
+    err(new_hms(matrix(c(1, 2, 3, 4), 2))),
+    fixed = TRUE
+  )
+)
+
 x <- hms(1)
 assert(
   "class and units are set",

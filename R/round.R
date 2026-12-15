@@ -54,7 +54,7 @@ digits_to_secs <- function(secs, digits) {
 
   if (!is.numeric(digits) || length(digits) != 1L || is.na(digits) ||
         digits != round(digits)) {
-    stop("`digits` must be a whole number.", call. = FALSE)
+    stop("`digits` must be a whole number", call. = FALSE)
   }
 
   if (digits >= -1) {

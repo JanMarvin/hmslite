@@ -5,3 +5,4 @@
 ^tools$
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^site$

@@ -1,0 +1,135 @@
+---
+title: "Why hmslite?"
+output:
+  litedown::html_format:
+    meta:
+      css: ["@default"]
+---
+
+<!--
+%\VignetteIndexEntry{Why hmslite?}
+%\VignetteEngine{litedown::vignette}
+%\VignetteEncoding{UTF-8}
+-->
+
+```{r, include = FALSE}
+library(hmslite)
+```
+
+## The short version
+
+Computers are good at dates, but "a time of day" is a surprisingly awkward
+thing: 8:15 in the morning, 23:59 at night, 90 minutes after a shift started.
+The R package **hms** gives such values a proper home, so they print as
+`08:15:00` and behave sensibly in tables. We like it, and many other packages
+use it.
+
+What we do not like is what it brings along. Installing hms installs six
+further packages, even if all you want is to store a few clock times.
+**hmslite** offers the same thing with nothing else to install.
+
+## The problem: a toolbox for one screw
+
+Think of a small repair. You only need a screwdriver, but the shop
+only sells it inside a large toolbox. You pay for the toolbox, store the
+toolbox, and carry it around, and every other tool in it can break or change
+independently of your repair.
+
+Software packages work like that. Each package hms builds on is something
+that has to be downloaded, installed, kept up to date and trusted. For a
+project that only needs to read a column of times from a file, this is a lot
+of weight for very little work. It also makes life harder for people who
+cannot freely install software, for example on locked-down work computers, or
+where every additional component must be reviewed before it is allowed.
+
+## What hmslite does
+
+hmslite is a **drop-in replacement**: it follows hms as closely as we can,
+function by function, and relies on nothing but R itself.
+
+```{r}
+hms(56, 34, 12)
+as_hms(3661)
+parse_hms("12:34:56.5")
+```
+
+Times can be put into tables and shown on screen just as with hms:
+
+```{r}
+shifts <- data.frame(
+  employee = c("A", "B", "C"),
+  start = hms(hours = c(6, 14, 22))
+)
+shifts
+```
+
+## How it works
+
+Behind the scenes a time of day is just a number: the seconds since
+midnight. R already knows how to store durations ("difftime"), and both hms
+and hmslite build on that. So the two packages describe the same object in
+the same way, which is why values made by one can be used by the other.
+
+The work hmslite adds is in the details: how a value is written on screen,
+how several values are combined, rounded or compared, and which error
+message appears when something does not fit. These were rebuilt from scratch
+in plain R, following what hms does.
+
+Two further things are worth knowing:
+
+- **It steps aside.** If hms is also loaded, hmslite switches itself off and
+  lets hms do the work. The order in which the two are loaded does not matter,
+  and hmslite can be unloaded without leaving anything behind.
+- **It joins in when others are present.** If you use hmslite together with
+  popular table tools (vctrs, pillar, and therefore tibble and dplyr), it
+  connects to them automatically. They are never required.
+
+## How we make sure it is the same
+
+A look-alike is only useful if it behaves the same. Three kinds of checks are
+run for every change:
+
+1. hmslite's own tests.
+2. The complete test collection of hms itself, run against hmslite.
+3. A comparison of thousands of small commands, run once with hms and once with
+   hmslite, comparing every result and every error message.
+
+A weekly job repeats these checks against the newest hms, so differences
+caused by new hms releases show up quickly.
+
+## Pros and cons
+
+**What you gain**
+
+- Nothing else to install. Fewer things to download, review and keep current.
+- A quicker start: loading hmslite takes a fraction of a second, while
+  loading hms takes several times as long.
+- Plain, small, readable code that is easy to inspect.
+- Everyday work is as fast as with hms or faster. Reading a large number of
+  whole-second times is several times faster.
+
+**What you give up**
+
+- hmslite is a follower. New features of hms arrive only after we add them,
+  and we have to watch hms releases to keep up.
+- Error messages read the same, but they are ordinary R errors, not the
+  richer error objects that hms creates through rlang. Code that inspects
+  such objects will not find them.
+- Doing arithmetic with times returns a plain duration, exactly as hms does.
+  It is not something hmslite changes.
+- Reading very large numbers of times with fractions of a second is somewhat
+  slower than with hms.
+- It is maintained by a much smaller group of people than hms.
+
+## Is it for you?
+
+If you work with time-of-day values in a package or script and want to keep
+the list of requirements short, hmslite is a good fit. If you already use the
+tidyverse and have hms installed anyway, there is nothing to gain: keep hms,
+and hmslite will stay out of its way.
+
+## Credit
+
+hmslite exists because hms is well designed. The interface, the idea and many
+details come from the hms package by Kirill Müller and the hms authors. The
+code was written separately, and their copyright notice is kept with it.

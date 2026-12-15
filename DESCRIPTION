@@ -15,7 +15,7 @@ Description: Implements an S3 class for storing and formatting time-of-day
     itself. Integration with 'vctrs' and 'pillar' is registered when those
     packages are loaded.
 License: MIT + file LICENSE
-URL: https://github.com/JanMarvin/hmslite
+URL: https://janmarvin.github.io/hmslite/, https://github.com/JanMarvin/hmslite
 BugReports: https://github.com/JanMarvin/hmslite/issues
 Depends: R (>= 3.5.0)
 Suggests: litedown, testit

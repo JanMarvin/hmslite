@@ -117,8 +117,6 @@ caused by new hms releases show up quickly.
   such objects will not find them.
 - Doing arithmetic with times returns a plain duration, exactly as hms does.
   It is not something hmslite changes.
-- Reading very large numbers of times with fractions of a second is somewhat
-  slower than with hms.
 - It is maintained by a much smaller group of people than hms.
 
 ## Is it for you?

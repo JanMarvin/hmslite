@@ -146,10 +146,12 @@ faster than parsing each element. Values that cannot be parsed give `NA`.
 parse_hms(c("01:02:03", "01:02:03", "25:00:00", NA))
 ```
 
-A faster parser for fractional seconds was tried and left out: R's own
-`strptime()` handles the fractional part in a way that cannot be reproduced
-bit for bit, and the last digit of a few values differed. hmslite keeps
-`strptime()` so that results are identical to hms.
+The parsed text is turned into seconds in the same way as in hms: the
+seconds, minutes and hours are read from the `strptime()` result and added up
+as seconds + 60 * minutes + 3600 * hours. The order of the additions matters
+for fractional seconds, because floating point numbers are not exact, and
+following it keeps the result identical to hms down to the last bit. A test pins a value on which
+the plain calendar conversion of R differs in the last bit.
 
 ## Errors
 
@@ -194,10 +196,9 @@ hand.
 - hmslite follows hms, including its odd corners. Where hms has a quirk, hmslite
   reproduces it. Whether to fix such cases is a question for hms first, so that
   both packages keep agreeing.
-- Large vectors of times with fractional seconds are parsed more slowly than
-  in hms (roughly one and a half times as long in a test with a million
-  distinct strings). Whole-second strings are parsed much faster, since each
-  distinct string is parsed once.
+- Parsing is as fast as in hms when every string is different (a million
+  distinct strings with fractional seconds take about the same time) and
+  several times faster when strings repeat, as time columns usually do.
 - Features added to hms after the last comparison are not present until they
   are added here.
 - R 3.5.0 or later is required. The code uses nothing newer than that.

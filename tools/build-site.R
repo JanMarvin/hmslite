@@ -79,3 +79,65 @@ index <- c(
 writeLines(index, file.path(out, "index.md"))
 litedown::mark(file.path(out, "index.md"), output = file.path(out, "index.html"))
 unlink(file.path(out, "index.md"))
+
+titles <- character()
+for (v in vignettes) {
+  line <- grep("^title:", readLines(v, n = 10L), value = TRUE)[1]
+  titles[[sub("\\.Rmd$", ".html", basename(v))]] <- gsub("^title: *\"?|\"?$", "", line)
+}
+
+nav_css <- paste(
+  "<style>",
+  ".sitenav { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25em 1.2em;",
+  "  padding: .6em 0; margin-bottom: 1.5em; border-bottom: 1px solid #ccc;",
+  "  font-size: .95em; }",
+  ".sitenav .brand { font-weight: bold; font-size: 1.1em; }",
+  ".sitenav .group { color: #666; text-transform: uppercase; font-size: .75em;",
+  "  letter-spacing: .05em; }",
+  ".sitenav a { text-decoration: none; }",
+  ".sitenav a[aria-current] { font-weight: bold; border-bottom: 2px solid currentColor; }",
+  ".sitenav.topics { border-bottom: none; margin-top: -1.2em; font-size: .85em; }",
+  "</style>",
+  sep = "\n"
+)
+
+pages <- list.files(out, pattern = "\\.html$", recursive = TRUE)
+for (page in pages) {
+  in_reference <- startsWith(page, "reference/")
+  root <- if (in_reference) "../" else ""
+  link <- function(label, href, target) {
+    current <- if (identical(target, page)) " aria-current=\"page\"" else ""
+    paste0("<a href=\"", root, href, "\"", current, ">", label, "</a>")
+  }
+
+  nav <- c(
+    "<nav class=\"sitenav\">",
+    paste0("<span class=\"brand\">", link("hmslite", "index.html", "index.html"), "</span>"),
+    "<span class=\"group\">Vignettes</span>"
+  )
+  for (h in names(titles)) {
+    nav <- c(nav, link(titles[[h]], h, h))
+  }
+  nav <- c(
+    nav,
+    "<span class=\"group\">Reference</span>",
+    link("Functions", "reference/index.html", "reference/index.html"),
+    "<a href=\"https://github.com/JanMarvin/hmslite\">GitHub</a>",
+    "</nav>"
+  )
+
+  if (in_reference) {
+    nav <- c(nav, "<nav class=\"sitenav topics\">")
+    for (name in names(topics)) {
+      nav <- c(nav, link(paste0("<code>", name, "</code>"), paste0("reference/", name, ".html"),
+                         paste0("reference/", name, ".html")))
+    }
+    nav <- c(nav, "</nav>")
+  }
+
+  path <- file.path(out, page)
+  html <- paste(readLines(path, warn = FALSE), collapse = "\n")
+  html <- sub("</head>", paste0(nav_css, "\n</head>"), html, fixed = TRUE)
+  html <- sub("<body>", paste0("<body>\n", paste(nav, collapse = "\n")), html, fixed = TRUE)
+  writeLines(html, path)
+}

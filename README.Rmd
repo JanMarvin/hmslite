@@ -69,8 +69,8 @@ data.frame(hours = 1:3, hms = hms(hours = 1:3))
 ## Differences
 
 - Errors are plain base R errors, not rlang conditions. Messages match hms.
-- Output for valid input is compared against hms with a randomized
-  differential test (`tools/diff-battery.R`, `tools/diff-compare.R`).
+- Output and errors are compared against hms with a generative differential
+  fuzzer (`tools/fuzz.R`, `tools/fuzz-compare.R`).
 
 ## Development
 

@@ -180,14 +180,15 @@ All of this is checked, not assumed. The repository contains:
   hms are run against hmslite in four setups: hms alone, hmslite alone,
   hms then hmslite, hmslite then hms. Two tests that inspect hms internals
   are the only ones that cannot pass.
-- **A differential battery** (`tools/diff-battery.R`, `tools/diff-compare.R`).
-  More than twelve thousand expressions, among them thousands of randomized
-  ones, are evaluated once with hms and once with hmslite, with values,
-  classes, attributes, warnings and error messages compared with `identical()`.
-  The current result is no differences.
+- **A differential fuzzer** (`tools/fuzz.R`, `tools/fuzz-compare.R`).
+  Seeded, randomly generated expressions (about 55 operation templates applied
+  to random numbers, strings, date-times and other inputs) are evaluated once
+  with hms and once with hmslite. Classes, printed output, values, warnings
+  and error messages are compared. The expressions are built as strings, so
+  they do not depend on either package. The current result is no differences.
 
 The hms test suite is also run by a weekly GitHub Actions job, so a new hms
-release that changes behavior shows up as a failing job. The battery is run by
+release that changes behavior shows up as a failing job. The fuzzer is run by
 hand.
 
 ## Differences and limits

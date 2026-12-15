@@ -12,35 +12,51 @@
 #' @param x An object of class `hms`.
 #' @param secs Size of the unit to round to, in seconds.
 #' @param digits Number of digits, see Details.
-#' @return An object of class `hms`.
+#' @return `x` with the rounded values; attributes other than names are kept.
 #' @examples
 #' round_hms(hms(3671.4), digits = -1)
 #' trunc_hms(hms(3671.4), secs = 60)
 #' @export
 round_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
-  new_hms(round(as.numeric(x) / secs) * secs)
+  out <- round(as.numeric(x) / secs) * secs
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+  attributes(out) <- attrs
+  out
 }
 
 #' @rdname round_hms
 #' @export
 trunc_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
-  new_hms(trunc(as.numeric(x) / secs) * secs)
+  out <- trunc(as.numeric(x) / secs) * secs
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+  attributes(out) <- attrs
+  out
 }
 
 #' @rdname round_hms
 #' @export
 ceiling_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
-  new_hms(ceiling(as.numeric(x) / secs) * secs)
+  out <- ceiling(as.numeric(x) / secs) * secs
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+  attributes(out) <- attrs
+  out
 }
 
 #' @rdname round_hms
 #' @export
 floor_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
-  new_hms(floor(as.numeric(x) / secs) * secs)
+  out <- floor(as.numeric(x) / secs) * secs
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+  attributes(out) <- attrs
+  out
 }
 
 digits_to_secs <- function(secs, digits) {

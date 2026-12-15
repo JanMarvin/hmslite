@@ -100,10 +100,14 @@ time_code <- function() {
 
 hms_code <- function() {
   switch(
-    sample.int(3L, 1L),
+    sample.int(7L, 1L),
     sprintf("hms(%s)", num_code()),
     sprintf("new_hms(%s)", num_code()),
-    sprintf("hms(%s)", lit(round(runif(sample(1:5, 1L), 0, 9e4), sample(0:6, 1L))))
+    sprintf("hms(%s)", lit(round(runif(sample(1:5, 1L), 0, 9e4), sample(0:6, 1L)))),
+    sprintf("{x <- hms(%s); names(x) <- paste0('n', seq_along(x)); x}", num_code()),
+    sprintf("{x <- new_hms(%s); names(x) <- c('a', NA, '')[seq_along(x)]; x}", num_code()),
+    sprintf("{x <- hms(%s); attr(x, 'extra') <- 'e'; x}", num_code()),
+    sprintf("{x <- hms(%s); names(x) <- rep(c(NA, ''), length.out = length(x)); x}", num_code())
   )
 }
 
@@ -111,7 +115,7 @@ misc_code <- function() {
   pick(c(
     "NULL", "NA", "TRUE", "c(NA, NA)", "factor(c('a', 'b'))", "list(1)", "'a'",
     "1L", "1i", "character()", "numeric()", "NA_character_", "FALSE",
-    "matrix(1:4, 2)", "c(a = 1, b = 2)"
+    "matrix(1:4, 2)", "c(a = 1, b = 2)", "c(u = NA)", "structure(1:2, names = c('p', 'q'), class = 'difftime', units = 'secs')"
   ))
 }
 

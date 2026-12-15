@@ -41,7 +41,9 @@ tic_strings <- function(tics) {
 #' @exportS3Method NULL
 as.character.hms <- function(x, ...) {
   if (length(x) == 0L) {
-    return(logical())
+    out <- logical()
+    names(out) <- names(x)
+    return(out)
   }
   p <- decompose_hms(x)
   hours <- format(two_digits(p$hours), justify = "right")
@@ -56,6 +58,7 @@ as.character.hms <- function(x, ...) {
     tic_strings(p$tics)
   )
   out[is.na(x)] <- NA_character_
+  names(out) <- names(x)
   out
 }
 
@@ -75,7 +78,11 @@ print.hms <- function(x, ...) {
 
 #' @exportS3Method NULL
 `[[.hms` <- function(x, ...) {
-  new_hms(NextMethod())
+  out <- NextMethod()
+  attrs <- attributes(x)
+  attrs[c("names", "dim", "dimnames")] <- NULL
+  attributes(out) <- attrs
+  out
 }
 
 #' @noRd
@@ -84,8 +91,9 @@ subassign_hms <- function(x, i, value) {
     i <- TRUE
   }
   secs <- as.numeric(x)
+  names(secs) <- names(x)
   if (is.null(value)) {
-    stop("`x` must be a vector, not `NULL`.", call. = FALSE)
+    stop(null_message(), call. = FALSE)
   }
   value <- tryCatch(
     as_hms(value),
@@ -117,7 +125,27 @@ c.hms <- function(x, ...) {
       )
     }
   }
-  new_hms(as.numeric(unlist(secs)))
+  out <- as.numeric(unlist(secs))
+  nms <- lapply(parts, names)
+  combined <- NULL
+  if (!all(vapply(nms, is.null, logical(1)))) {
+    for (i in seq_along(parts)) {
+      if (is.null(nms[[i]])) {
+        nms[[i]] <- rep("", length(secs[[i]]))
+      }
+    }
+    combined <- unlist(nms)
+    combined[is.na(combined)] <- ""
+  }
+
+  if (length(parts) == 1L) {
+    names(out) <- combined
+    return(structure(out, class = c("hms", "difftime"), units = "secs"))
+  }
+
+  res <- new_hms(out)
+  names(res) <- combined
+  res
 }
 
 #' @exportS3Method NULL

@@ -82,7 +82,9 @@ vctrs_methods <- function() {
       as.character(x)
     }),
     list("vec_cast.double", "hms", function(x, to, ...) {
-      as.numeric(x)
+      out <- as.numeric(x)
+      names(out) <- names(x)
+      out
     }),
     list("vec_cast.integer", "hms", function(x, to, ...) {
       as.integer(as.numeric(x))

@@ -90,5 +90,45 @@ assert(
 x <- hms(1:3)
 assert(
   "assigning NULL is an error",
-  identical(err(x[1] <- NULL), "`x` must be a vector, not `NULL`.")
+  grepl("`x` must be a vector, not `NULL`.", err(x[1] <- NULL), fixed = TRUE)
+)
+
+x <- hms(c(1.5, 62))
+names(x) <- c("a", "b")
+y <- hms(c(5, 6))
+assigned <- x
+assigned[1] <- y[1]
+extended <- x
+extended["q"] <- y[1]
+assert(
+  "names are kept where hms keeps them",
+  identical(names(format(x)), c("a", "b")),
+  identical(names(as.character(x)), c("a", "b")),
+  identical(names(assigned), c("a", "b")),
+  identical(names(extended), c("a", "b", "q")),
+  identical(names(-x), c("a", "b")),
+  identical(names(c(x, y)), c("a", "b", "", "")),
+  identical(names(c(y, x)), c("", "", "a", "b")),
+  identical(names(c(x, NA)), c("a", "b", "")),
+  is.null(names(c(y, y))),
+  is.null(names(round_hms(x, 1)))
+)
+
+assert(
+  "c() with a single part keeps names, class and units in hms order",
+  identical(names(attributes(c(x))), c("names", "class", "units")),
+  identical(names(attributes(c(y, NULL))), c("class", "units")),
+  identical(names(attributes(c(y, y))), c("units", "class"))
+)
+
+z <- y
+attr(z, "extra") <- "e"
+assert(
+  "rounding and [[ keep other attributes",
+  identical(attr(round_hms(z, 1), "extra"), "e"),
+  identical(attr(floor_hms(z, 1), "extra"), "e"),
+  identical(attr(z[[1]], "extra"), "e"),
+  is.null(attr(z[1], "extra")),
+  identical(round_hms(1.4, 1), 1),
+  identical(class(round_hms(as.difftime(1.4, units = "mins"), 1)), "difftime")
 )

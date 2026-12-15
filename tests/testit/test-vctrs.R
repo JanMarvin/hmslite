@@ -11,6 +11,14 @@ if (is_installed("vctrs")) {
     has_error(vctrs$vec_ptype2(hms(1), "a"))
   )
 
+  named <- hms(c(1.5, 62))
+  names(named) <- c("a", "b")
+  assert(
+    "vctrs casts keep names",
+    identical(names(vctrs$vec_cast(named, double())), c("a", "b")),
+    identical(names(vctrs$vec_cast(named, character())), c("a", "b"))
+  )
+
   assert(
     "vctrs casts to and from hms",
     identical(vctrs$vec_cast(1, hms()), hms(1)),

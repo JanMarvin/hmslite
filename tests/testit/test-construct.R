@@ -45,11 +45,15 @@ assert(
   ),
   identical(
     err(hms(minutes = 1:2, hours = 1:3)),
-    "Can't recycle `seconds` (size 2) to match `hours` (size 3)."
+    "Can't recycle `minutes` (size 2) to match `hours` (size 3)."
   ),
   identical(
     err(hms(1, numeric(), 1:2)),
-    "Can't recycle `seconds` (size 0) to match `hours` (size 2)."
+    "Can't recycle `minutes` (size 0) to match `hours` (size 2)."
+  ),
+  identical(
+    err(hms(1, 1, 1:2, 1:3)),
+    "Can't recycle `hours` (size 2) to match `days` (size 3)."
   ),
   identical(
     err(hms("a", numeric())),
@@ -63,10 +67,8 @@ assert(
 
 assert(
   "new_hms() names the type of rejected input",
-  identical(
-    err(new_hms(NULL)),
-    "`x` must be a vector, not `NULL`."
-  ),
+  grepl("`x` must be a vector, not `NULL`.", err(new_hms(NULL)), fixed = TRUE),
+  grepl("faq_error_scalar_type", err(new_hms(NULL)), fixed = TRUE),
   grepl("type <time>", err(new_hms(hms(1))), fixed = TRUE),
   grepl(
     "type <duration<mins>>",

@@ -23,7 +23,7 @@ floor_hms(x, secs = NULL, digits = NULL)
 \item{digits}{Number of digits, see Details.}
 }
 \value{
-An object of class \code{hms}.
+\code{x} with the rounded values; attributes other than names are kept.
 }
 \description{
 \code{round_hms()}, \code{trunc_hms()}, \code{floor_hms()} and \code{ceiling_hms()} round

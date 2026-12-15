@@ -64,8 +64,8 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
       bad <- which(later)[1]
       stop(
         sprintf(
-          "Can't recycle `seconds` (size %d) to match `%s` (size %d).",
-          lens[[first]], names(lens)[bad], lens[[bad]]
+          "Can't recycle `%s` (size %d) to match `%s` (size %d).",
+          names(lens)[first], lens[[first]], names(lens)[bad], lens[[bad]]
         ),
         call. = FALSE
       )
@@ -122,7 +122,7 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
 #' @export
 new_hms <- function(x = numeric()) {
   if (is.null(x)) {
-    stop("`x` must be a vector, not `NULL`.", call. = FALSE)
+    stop(null_message(), call. = FALSE)
   }
   if (!is.double(x) || is.object(x) || length(dim(x)) > 1L) {
     stop(
@@ -140,4 +140,12 @@ new_hms <- function(x = numeric()) {
 #' @export
 is_hms <- function(x) {
   inherits(x, "hms")
+}
+
+null_message <- function() {
+  paste0(
+    "`x` must be a vector, not `NULL`.\n",
+    "i Read our FAQ about scalar types ",
+    "(`?vctrs::faq_error_scalar_type`) to learn more."
+  )
 }

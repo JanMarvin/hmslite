@@ -17,6 +17,37 @@
 #' hms(hours = 1:3)
 #' @export
 hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
+  n_given <- sum(!c(
+    is.null(seconds), is.null(minutes), is.null(hours), is.null(days)
+  ))
+  leading <- switch(
+    n_given + 1L,
+    list(),
+    list(seconds),
+    list(seconds, minutes),
+    list(seconds, minutes, hours),
+    list(seconds, minutes, hours, days)
+  )
+  lens <- lengths(leading)
+  if (
+    n_given > 0L &&
+      all(lens > 0L & (lens == 1L | lens == max(lens))) &&
+      all(vapply(leading, is.numeric, logical(1))) &&
+      !any(vapply(leading, is.object, logical(1)))
+  ) {
+    secs <- as.numeric(seconds) * 1
+    if (n_given > 1L) {
+      secs <- secs + as.numeric(minutes) * 60
+    }
+    if (n_given > 2L) {
+      secs <- secs + as.numeric(hours) * 3600
+    }
+    if (n_given > 3L) {
+      secs <- secs + as.numeric(days) * 86400
+    }
+    return(new_hms(secs))
+  }
+
   args <- list(
     seconds = seconds,
     minutes = minutes,

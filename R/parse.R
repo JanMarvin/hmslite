@@ -25,7 +25,9 @@ parse_time <- function(x, format) {
   }
 
   x <- as.character(x)
-  keys <- unique(x)
+  repeated <- length(x) <= 1000L ||
+    length(unique(x[seq_len(1000L)])) < 900L
+  keys <- if (repeated) unique(x) else x
   parsed <- strptime(
     paste("1970-01-01", keys),
     format = paste("%Y-%m-%d", format),
@@ -35,5 +37,8 @@ parse_time <- function(x, format) {
   hours <- parsed$hour + (parsed$mday - 1L) * 24L
   secs <- parsed$sec + parsed$min * 60 + hours * 3600
 
-  new_hms(secs[match(x, keys)])
+  if (repeated) {
+    secs <- secs[match(x, keys)]
+  }
+  new_hms(secs)
 }

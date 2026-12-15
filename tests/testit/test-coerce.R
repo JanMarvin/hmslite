@@ -131,3 +131,13 @@ assert(
   identical(names(as_hms(c(a = 1, b = 2))), c("a", "b")),
   is.null(names(as_hms(c(a = 1L, b = 2L))))
 )
+
+distinct <- sprintf("%02d:%02d:%02d", 0L, rep(0:59, each = 60), rep(0:59, 60))
+distinct <- c(distinct, "bad")
+assert(
+  "parse_hms() handles many distinct and many repeated strings",
+  identical(parse_hms(distinct)[3601], hms(NA_real_)),
+  identical(parse_hms(distinct)[61], hms(0, 1)),
+  identical(parse_hms(rep("01:02:03", 2000)), hms(rep(3723, 2000))),
+  identical(parse_hm(rep(c("01:02", "x"), 1000))[1:2], hms(c(3720, NA)))
+)

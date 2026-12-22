@@ -15,7 +15,7 @@ badge](https://janmarvin.r-universe.dev/hmslite/badges/version)](https://janmarv
 
 hmslite is a slim drop-in replacement for
 [hms](https://hms.tidyverse.org/). It provides the same time-of-day
-class, built on `difftime`, using base R only: no `Imports`, nothing to
+class, built on `difftime`, using only what ships with R: nothing to
 install besides the package itself.
 
 ## Goal
@@ -63,26 +63,32 @@ data.frame(hours = 1:3, hms = hms(hours = 1:3))
   `floor_hms()`, `ceiling_hms()`, plus the deprecated `as.hms()` and
   `is.hms()`, and the usual methods (`format()`, `print()`, `c()`,
   `seq()`, `unique()`, `[[`, `[<-`, `as.POSIXct()`, `as.POSIXlt()`).
+- `hms` is registered as an S4 class extending `difftime`, so it can be
+  used in slots and signatures.
 - vctrs methods (`vec_ptype2()`, `vec_cast()`) are registered only if
   vctrs is installed and loaded, so hms columns work with dplyr and
   tibble without hmslite depending on them.
 - If hms is loaded, hmslite registers none of its methods and hms
   handles the objects. If hms is loaded after hmslite, hms takes over,
-  and R prints a note about overwritten S3 methods. Unloading hmslite
-  removes only the methods it registered.
+  and R prints a note about overwritten S3 methods. If hms is unloaded
+  again, hmslite takes over. Unloading hmslite removes only the methods
+  it registered.
 
 ## Differences
 
 - Errors are plain base R errors, not rlang conditions. Messages match
-  hms.
-- Output and errors are compared against hms with a generative differential
-  fuzzer (`tools/fuzz.R`, `tools/fuzz-compare.R`).
+  hms, apart from a few for malformed input.
+- The deprecated `as.hms()` ignores the pkgconfig setting
+  `hms::default_tz`.
+
+Output and errors are compared against hms with a generative
+differential fuzzer (`tools/fuzz.R`, `tools/fuzz-compare.R`).
 
 ## Development
 
 CI runs R CMD check on Linux, macOS and Windows (R devel, release and
-oldrel), test coverage on Codecov, lintr, and the test suite of hms
-itself against hmslite, alone and in both load orders with hms
+oldrel), test coverage on Codecov, lintr, the fuzzer, and the test suite
+of hms itself against hmslite, alone and in both load orders with hms
 (`tools/hms-compat.R`).
 
 ## Acknowledgments

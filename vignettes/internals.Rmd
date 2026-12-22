@@ -14,7 +14,6 @@ output:
 
 ```{r, include = FALSE}
 library(hmslite)
-has_vctrs <- nzchar(system.file(package = "vctrs"))
 ```
 
 This is the technical companion to `vignette("hmslite")`. It describes the
@@ -46,14 +45,15 @@ class(x + 1)
 ## Methods and why they are registered at load time
 
 A package normally declares its S3 methods in `NAMESPACE`. hmslite does not,
-for the methods on base generics (`format`, `print`, `c`, `rep`, `seq`,
+for the methods on base generics (`format`, `print`, `c`, `seq`,
 `unique`, `[[`, `[<-`, `units<-`, `as.character`, `as.POSIXct`,
 `as.POSIXlt`). They are registered in `.onLoad()` with `registerS3method()`
-instead, and only if hms is not loaded.
+instead, and only if hms is not loaded. Old versions of R have no `difftime`
+methods for `rep` and `as.list`; there, hmslite registers its own as well.
 
 The reason is the load order. S3 methods are stored per generic and class in
 one table, so when two packages register `format.hms`, the later one
-silently replaces the earlier one. With registration at load time, hmslite
+replaces the earlier one. With registration at load time, hmslite
 can look first and leave the table alone when hms is present. The methods are
 passed to `registerS3method()` by name, not as function objects, so they are
 looked up in the hmslite namespace when needed.
@@ -62,20 +62,41 @@ looked up in the hmslite namespace when needed.
 environmentName(environment(getS3method("format", "hms")))
 ```
 
-The consequences, in all four orders:
+The consequences:
 
 | Situation | Result |
 |:--|:--|
 | only hmslite loaded | hmslite methods are registered |
 | only hms loaded | hms methods, nothing from hmslite |
 | hms loaded first, then hmslite | hmslite registers nothing, hms stays in charge |
-| hmslite loaded first, then hms | hms registers its methods over hmslite's, R notes the overwrite |
+| hmslite loaded first, then hms | hms registers its methods over hmslite's, R notes the overwrite, and hmslite removes what is left of its own |
+| hms unloaded, hmslite still loaded | hmslite registers its methods, in either load order |
+| hms fails to load | hmslite methods stay registered |
 
 In the last case the replacement is done by R, and the message about
 overwritten S3 methods is the usual one. The constructors and other plain
 functions (`hms()`, `as_hms()`, ...) live in each package's own namespace
 and do not interfere. Because the class attribute is identical, either
 package's constructors can create objects the other one prints.
+
+R does not remove S3 methods when a package is unloaded. Without further action
+the methods of an unloaded hms would stay in the table, and break once hms is
+updated or removed on disk. hmslite therefore sets a hook on
+`packageEvent("hms", "onUnload")` and registers its own methods at that point.
+
+A package counts as loaded from the moment R starts loading it. hmslite only
+steps aside when the methods in the table belong to hms, not when hms is merely
+listed as loaded, because loading can still fail at that stage.
+
+## S4
+
+Like hms, hmslite calls `setOldClass(c("hms", "difftime"))`. This makes `hms`
+usable in S4 slots, and S4 methods written for `difftime` are found for hms
+objects, for example `lubridate::as.period()`.
+
+```{r}
+is(hms(1), "difftime")
+```
 
 ## Unloading
 
@@ -97,8 +118,8 @@ depending on vctrs:
   is loaded later.
 - The registration uses `registerS3method()` on the vctrs generics and
   `getExportedValue()` for the few vctrs functions used inside the methods,
-  so there is no `::` call and nothing to declare in `DESCRIPTION`.
-- If hms is loaded, nothing is registered, for the reasons above.
+  so neither package has to be declared in `DESCRIPTION`.
+- If hms is in charge, nothing is registered, for the reasons above.
 
 vctrs dispatches `vec_ptype2()` and `vec_cast()` on both arguments through
 its legacy double-dispatch convention, which requires a first-level generic
@@ -106,15 +127,17 @@ per class (`vec_ptype2.hms`) and a method per partner class
 (`vec_ptype2.hms.difftime`, `vec_cast.hms.double`, ...). hmslite follows the
 same layout.
 
-```{r, eval = has_vctrs}
-vec_c <- getExportedValue("vctrs", "vec_c")
-vec_c(hms(1), as.difftime(60, units = "secs"))
+```{r}
+if (nzchar(system.file(package = "vctrs"))) {
+  vec_c <- getExportedValue("vctrs", "vec_c")
+  vec_c(hms(1), as.difftime(60, units = "secs"))
+}
 ```
 
 pillar support adds the column display. A time column shows seconds only
-when they are needed and uses the same shorthand as hms when a column is
-narrow. Both are ports of the hms behavior and are covered by tests that
-compare against it.
+when they are needed, and when no value reaches an hour it is written in
+minutes and seconds, as in `01'05.5"`. Both follow the hms behavior and are
+covered by the fuzzer, which compares against it.
 
 ## Formatting
 
@@ -138,7 +161,8 @@ The steps, written out as hmslite does them:
 ## Parsing
 
 `parse_hms()` and `parse_hm()` call `strptime()` once for every *distinct*
-input string and then map the results back to the positions of the input.
+input string and then map the results back to the positions of the input. If
+nearly all of the first 1000 strings differ, every string is parsed instead.
 Real data usually contains the same times many times over, so this is much
 faster than parsing each element. Values that cannot be parsed give `NA`.
 
@@ -150,8 +174,9 @@ The parsed text is turned into seconds in the same way as in hms: the
 seconds, minutes and hours are read from the `strptime()` result and added up
 as seconds + 60 * minutes + 3600 * hours. The order of the additions matters
 for fractional seconds, because floating point numbers are not exact, and
-following it keeps the result identical to hms down to the last bit. A test pins a value on which
-the plain calendar conversion of R differs in the last bit.
+following it keeps the result identical to hms down to the last bit. A test
+pins a value on which the plain calendar conversion of R differs in the last
+bit.
 
 ## Errors
 
@@ -180,20 +205,26 @@ All of this is checked, not assumed. The repository contains:
   hms are run against hmslite in four setups: hms alone, hmslite alone,
   hms then hmslite, hmslite then hms. Two tests that inspect hms internals
   are the only ones that cannot pass.
+- **Random load orders** (`tools/load-order.R`). hmslite, hms, vctrs and pillar
+  are loaded and unloaded in random sequences. After each step every method has
+  to belong to the right package, and no method or hook may be left behind.
 - **A differential fuzzer** (`tools/fuzz.R`, `tools/fuzz-compare.R`).
-  Seeded, randomly generated expressions (about 55 operation templates applied
+  Seeded, randomly generated expressions (58 operation templates applied
   to random numbers, strings, date-times and other inputs) are evaluated once
   with hms and once with hmslite. Classes, printed output, values, warnings
   and error messages are compared. The expressions are built as strings, so
   they do not depend on either package. The current result is no differences.
 
-The hms test suite is also run by a weekly GitHub Actions job, so a new hms
-release that changes behavior shows up as a failing job. The fuzzer is run by
-hand.
+The hms test suite, the load orders and the fuzzer are run by GitHub Actions for every
+change and once a week, so a change of behavior in hms shows up as a failing
+job.
 
 ## Differences and limits
 
-- Error conditions are base R conditions (see above).
+- Error conditions are base R conditions (see above). A few messages for
+  malformed input differ in wording, for example a missing `digits` in
+  `round_hms()`.
+- The deprecated `as.hms()` ignores the pkgconfig setting `hms::default_tz`.
 - hmslite follows hms, including its odd corners. Where hms has a quirk, hmslite
   reproduces it. Whether to fix such cases is a question for hms first, so that
   both packages keep agreeing.

@@ -1,0 +1,156 @@
+From b3f45119fe16a8c8739833f561f2639e652c988a Mon Sep 17 00:00:00 2001
+From: Jan Marvin Garbuszus <jan.garbuszus@ruhr-uni-bochum.de>
+Date: Tue, 22 Dec 2026 16:27:55 +0100
+Subject: [PATCH] [misc] seq() without to and empty input as in hms pr 231
+
+---
+ R/hms.R                       | 10 ++++------
+ R/methods.R                   | 19 +++++++++----------
+ tests/testit/test-construct.R | 10 +++++++++-
+ tests/testit/test-output.R    |  2 +-
+ tests/testit/test-vector.R    | 13 ++++++++++---
+ 5 files changed, 33 insertions(+), 21 deletions(-)
+
+diff --git a/R/hms.R b/R/hms.R
+index 566a688..23f4cd8 100644
+--- a/R/hms.R
++++ b/R/hms.R
+@@ -80,12 +80,10 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
+     )
+   }
+ 
+-  if (!any(lens == 0L)) {
+-    for (nm in names(args)[given]) {
+-      arg <- args[[nm]]
+-      if (!(is.numeric(arg) || all(is.na(arg)))) {
+-        stop("All arguments must be <numeric> or NA", call. = FALSE)
+-      }
++  for (nm in names(args)[given]) {
++    arg <- args[[nm]]
++    if (!(is.numeric(arg) || (!any(lens == 0L) && all(is.na(arg))))) {
++      stop("All arguments must be <numeric> or NA", call. = FALSE)
+     }
+   }
+ 
+diff --git a/R/methods.R b/R/methods.R
+index 4336870..8e8fa93 100644
+--- a/R/methods.R
++++ b/R/methods.R
+@@ -47,13 +47,7 @@ as.character.hms <- function(x, ...) {
+     )
+   }
+   if (length(x) == 0L) {
+-    out <- logical()
+-    if (is.null(dim(x))) {
+-      names(out) <- names(x)
+-    } else {
+-      dim(out) <- dim(x)
+-    }
+-    return(out)
++    return(character())
+   }
+   p <- decompose_hms(x)
+   hours <- format(two_digits(p$hours), justify = "right")
+@@ -272,10 +266,12 @@ seq.hms <- function(from = hms(1), to = hms(1), by = NULL, ...) {
+   }
+ 
+   from <- as.numeric(as_hms(from))
+-  to <- as.numeric(as_hms(to))
+ 
+   if (is.null(by)) {
+-    return(new_hms(as.numeric(seq(from, to, ...))))
++    if (missing(to)) {
++      return(new_hms(as.numeric(seq(from, ...))))
++    }
++    return(new_hms(as.numeric(seq(from, as.numeric(as_hms(to)), ...))))
+   }
+ 
+   if (!inherits(by, "difftime")) {
+@@ -289,7 +285,10 @@ seq.hms <- function(from = hms(1), to = hms(1), by = NULL, ...) {
+   }
+ 
+   by <- as.numeric(as_hms(by))
+-  new_hms(as.numeric(seq(from, to, by = by, ...)))
++  if (missing(to)) {
++    return(new_hms(as.numeric(seq(from, by = by, ...))))
++  }
++  new_hms(as.numeric(seq(from, as.numeric(as_hms(to)), by = by, ...)))
+ }
+ 
+ #' @noRd
+diff --git a/tests/testit/test-construct.R b/tests/testit/test-construct.R
+index 617438c..a5c0d39 100644
+--- a/tests/testit/test-construct.R
++++ b/tests/testit/test-construct.R
+@@ -57,7 +57,7 @@ assert(
+   ),
+   identical(
+     err(hms("a", numeric())),
+-    err("a" * 1)
++    "All arguments must be <numeric> or NA"
+   ),
+   identical(
+     err(hms(NA_character_, 1)),
+@@ -217,3 +217,11 @@ assert(
+   identical(get("hmslite_generic", globalenv())(hms(1)), "difftime"),
+   is(hms(1), "difftime")
+ )
++
++assert(
++  "zero-length input has to be numeric",
++  grepl("must be <numeric>", err(hms(character())), fixed = TRUE),
++  grepl("must be <numeric>", err(hms(days = raw(0))), fixed = TRUE),
++  grepl("must be <numeric>", err(hms(NA, numeric())), fixed = TRUE),
++  identical(hms(numeric(), 1), hms())
++)
+diff --git a/tests/testit/test-output.R b/tests/testit/test-output.R
+index 40db289..7dd3482 100644
+--- a/tests/testit/test-output.R
++++ b/tests/testit/test-output.R
+@@ -12,7 +12,7 @@ assert(
+   identical(as.character(hms(hours = 100)), "100:00:00"),
+   identical(as.character(-hms(5)), "-00:00:05"),
+   identical(as.character(hms(NA)), NA_character_),
+-  identical(as.character(hms()), logical())
++  identical(as.character(hms()), character())
+ )
+ 
+ assert(
+diff --git a/tests/testit/test-vector.R b/tests/testit/test-vector.R
+index 0fc3d75..4956bcf 100644
+--- a/tests/testit/test-vector.R
++++ b/tests/testit/test-vector.R
+@@ -175,7 +175,7 @@ assert(
+   "as.character() and format() keep dimensions",
+   identical(dim(as.character(arr)), 1:2),
+   identical(dimnames(format(arr)), list("r", c("p", "q"))),
+-  identical(dim(as.character(empty)), c(0L, 2L)),
++  identical(as.character(empty), character()),
+   grepl("type <double[,2]>", err(arr[1] <- 1), fixed = TRUE)
+ )
+ 
+@@ -184,8 +184,8 @@ names(named) <- character()
+ blank <- hms(1)
+ names(blank) <- ""
+ assert(
+-  "empty names are kept",
+-  identical(names(as.character(named)), character()),
++  "blank names are kept",
++  identical(as.character(named), character()),
+   identical(names(c(hms(1), blank)), c("", "")),
+   identical(names(c(hms(1), b = blank)), c("", "b"))
+ )
+@@ -208,3 +208,10 @@ assert(
+   identical(as.list.hms(hms(1:2)), as.list(hms(1:2))),
+   identical(as.list(hms(1:2)), list(hms(1), hms(2)))
+ )
++
++assert(
++  "seq() works without to",
++  identical(seq(hms(1), length.out = 3), hms(1:3)),
++  identical(seq(hms(3)), hms(1:3)),
++  identical(seq(hms(1), by = hms(2), length.out = 3), hms(c(1, 3, 5)))
++)
+-- 
+2.43.0
+

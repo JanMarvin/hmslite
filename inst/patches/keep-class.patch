@@ -1,0 +1,173 @@
+From 9ac6ad928002e3d4b6bf20b43b60b43df5b4cd6b Mon Sep 17 00:00:00 2001
+From: Jan Marvin Garbuszus <jan.garbuszus@ruhr-uni-bochum.de>
+Date: Tue, 22 Dec 2026 16:27:56 +0100
+Subject: [PATCH] [misc] keep hms class in arithmetic
+
+---
+ R/ops.R                 | 43 ++++++++++++++++++++++++++++++++++
+ R/zzz.R                 |  6 ++++-
+ tests/testit/test-ops.R | 52 +++++++++++++++++++++++++++++++++++++++++
+ vignettes/hmslite.Rmd   |  4 ++--
+ vignettes/internals.Rmd |  5 ++--
+ 5 files changed, 105 insertions(+), 5 deletions(-)
+ create mode 100644 R/ops.R
+ create mode 100644 tests/testit/test-ops.R
+
+diff --git a/R/ops.R b/R/ops.R
+new file mode 100644
+index 0000000..61d1edb
+--- /dev/null
++++ b/R/ops.R
+@@ -0,0 +1,43 @@
++# Not named like methods: R would find them by name from within the namespace,
++# even where they are not registered.
++arith_hms <- function(e1, e2) {
++  if (missing(e2)) {
++    return(NextMethod())
++  }
++
++  generic <- .Generic # nolint: object_usage_linter.
++  other <- if (inherits(e1, "hms")) e2 else e1
++  if (generic %in% c("+", "-") && inherits(other, c("Date", "POSIXt"))) {
++    class_name <- if (inherits(other, "Date")) "Date" else "POSIXt"
++    method <- get(paste(generic, class_name, sep = "."), envir = baseenv())
++    return(method(e1, e2))
++  }
++
++  res <- NextMethod()
++  if (generic %in% c("+", "-", "*", "/") && inherits(res, "difftime")) {
++    units(res) <- "secs"
++    class(res) <- c("hms", "difftime")
++  }
++  res
++}
++
++# Called by R (>= 4.3.0) if both operands have a method. Only methods of base R
++# are replaced, methods other packages have for their classes are not.
++choose_hms <- function(x, y, mx, my, cl, reverse) {
++  if (!identical(environment(my), .BaseNamespaceEnv)) {
++    return(FALSE)
++  }
++  if (inherits(y, "difftime")) {
++    return(TRUE)
++  }
++  if (!inherits(y, c("Date", "POSIXt"))) {
++    return(FALSE)
++  }
++  # the call names no operator in do.call() or Reduce()
++  operators <- c(
++    "+", "-", "*", "/", "^", "%%", "%/%",
++    "==", "!=", "<", "<=", ">=", ">", "&", "|"
++  )
++  operator <- if (is.symbol(cl[[1]])) as.character(cl[[1]]) else ""
++  !(operator %in% operators) || operator == "+" || (operator == "-" && reverse)
++}
+diff --git a/R/zzz.R b/R/zzz.R
+index b0061ff..6916d81 100644
+--- a/R/zzz.R
++++ b/R/zzz.R
+@@ -28,7 +28,11 @@ base_hms_methods <- function() {
+     paste0(names(later), ".difftime"), exists, logical(1),
+     envir = baseenv(), inherits = FALSE
+   )
+-  c(methods, later[!in_base])
++  # two operands with different methods can only be told apart since R 4.3.0
++  ops <- if (exists("chooseOpsMethod", envir = baseenv(), inherits = FALSE)) {
++    c(Ops = "arith_hms", chooseOpsMethod = "choose_hms")
++  }
++  c(methods, later[!in_base], ops)
+ }
+ 
+ # hms is in charge once its methods are registered. While it is still loading
+diff --git a/tests/testit/test-ops.R b/tests/testit/test-ops.R
+new file mode 100644
+index 0000000..d8db589
+--- /dev/null
++++ b/tests/testit/test-ops.R
+@@ -0,0 +1,52 @@
++if (exists("Ops.hms", envir = get(".__S3MethodsTable__.", baseenv()))) {
++  date <- as.Date("2016-03-31")
++  ct <- as.POSIXct("2016-03-31", tz = "UTC")
++  mins <- as.difftime(1, units = "mins")
++  named <- hms(1:2)
++  names(named) <- c("a", "b")
++
++  assert(
++    "arithmetic keeps the hms class",
++    identical(hms(hours = 1) / 2, hms(minutes = 30)),
++    identical(2 * hms(1), hms(2)),
++    identical(hms(1) + 1, hms(2)),
++    identical(1 + hms(1), hms(2)),
++    identical(hms(2) - hms(1), hms(1)),
++    identical(hms(1) + mins, hms(61)),
++    identical(mins + hms(1), hms(61)),
++    identical(mins - hms(1), hms(59)),
++    identical(-hms(1), hms(-1)),
++    identical(names(named + 1), c("a", "b")),
++    identical(Reduce(`+`, list(hms(1), mins, hms(2))), hms(63))
++  )
++  assert(
++    "Date and POSIXt arithmetic is unchanged and silent",
++    !has_warning(date + hms(days = 1)),
++    identical(date + hms(days = 1), as.Date("2016-04-01")),
++    identical(hms(days = 1) + date, as.Date("2016-04-01")),
++    identical(date - hms(days = 1), as.Date("2016-03-30")),
++    identical(do.call("+", list(date, hms(days = 1))), as.Date("2016-04-01")),
++    identical(ct + hms(1), ct + 1),
++    identical(hms(1) + ct, ct + 1),
++    identical(ct - hms(1), ct - 1)
++  )
++  assert(
++    "comparisons are unchanged",
++    hms(1) < hms(2),
++    hms(1) == 1,
++    hms(60) == mins,
++    has_warning(hms(1) < date)
++  )
++
++  registerS3method("Ops", "hmslite_other", function(e1, e2) "other",
++                   envir = baseenv())
++  other <- structure(1, class = "hmslite_other")
++  assert(
++    "methods of other packages are not overruled",
++    !choose_hms(hms(1), other, arith_hms, function(e1, e2) "other",
++                quote(a * b), FALSE),
++    !choose_hms(hms(1), factor("a"), arith_hms, base::Ops.factor,
++                quote(a * b), FALSE),
++    has_warning(hms(1) * other)
++  )
++}
+diff --git a/vignettes/hmslite.Rmd b/vignettes/hmslite.Rmd
+index 69de36f..d96ff94 100644
+--- a/vignettes/hmslite.Rmd
++++ b/vignettes/hmslite.Rmd
+@@ -115,8 +115,8 @@ caused by new hms releases show up quickly.
+ - Error messages read the same, but they are ordinary R errors, not the
+   richer error objects that hms creates through rlang. Code that inspects
+   such objects will not find them.
+-- Doing arithmetic with times returns a plain duration, exactly as hms does.
+-  It is not something hmslite changes.
++- Doing arithmetic with times keeps them as times in R 4.3.0 and later, while
++  hms returns a plain duration.
+ - It is maintained by a much smaller group of people than hms.
+ 
+ ## Is it for you?
+diff --git a/vignettes/internals.Rmd b/vignettes/internals.Rmd
+index 8e9cdd4..75fe57d 100644
+--- a/vignettes/internals.Rmd
++++ b/vignettes/internals.Rmd
+@@ -34,8 +34,9 @@ class(x)
+ ```
+ 
+ Everything that `difftime` already does is inherited: subsetting with `[`,
+-arithmetic, comparison and summaries. As in hms, arithmetic returns a plain
+-`difftime`, not an `hms`, and hmslite does not change that.
++comparison and summaries. Arithmetic keeps the class in R 4.3.0 and later. This
++differs from hms, where it returns a plain `difftime`, as it does here in older
++versions of R.
+ 
+ ```{r}
+ class(x[1])
+-- 
+2.43.0
+

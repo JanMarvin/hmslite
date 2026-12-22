@@ -49,3 +49,13 @@ jobs:
           Rscript tools/fuzz.R hms "$RUNNER_TEMP/hms.rds" 20000 "$GITHUB_RUN_NUMBER"
           Rscript tools/fuzz.R hmslite "$RUNNER_TEMP/hmslite.rds" 20000 "$GITHUB_RUN_NUMBER"
           Rscript tools/fuzz-compare.R "$RUNNER_TEMP/hms.rds" "$RUNNER_TEMP/hmslite.rds"
+
+      - name: Test the optional patches
+        run: |
+          git apply inst/patches/hms-pr-231.patch
+          R CMD INSTALL . && (cd tests && Rscript test-all.R)
+          git apply inst/patches/keep-class.patch
+          R CMD INSTALL . && (cd tests && Rscript test-all.R)
+          Rscript tools/load-order.R "$GITHUB_RUN_NUMBER"
+          git apply -R inst/patches/hms-pr-231.patch
+          R CMD INSTALL . && (cd tests && Rscript test-all.R)

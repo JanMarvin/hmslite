@@ -84,6 +84,11 @@ data.frame(hours = 1:3, hms = hms(hours = 1:3))
 Output and errors are compared against hms with a generative
 differential fuzzer (`tools/fuzz.R`, `tools/fuzz-compare.R`).
 
+## Optional patches
+
+`inst/patches` contains patches for behavior hms does not have (yet):
+`seq()` without `to`, and arithmetic that keeps the class.
+
 ## Development
 
 CI runs R CMD check on Linux, macOS and Windows (R devel, release and

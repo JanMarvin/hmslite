@@ -3,7 +3,7 @@ title: "How hmslite works"
 output:
   litedown::html_format:
     meta:
-      css: ["@default"]
+      css: ["@default", "dark.css"]
 ---
 
 <!--

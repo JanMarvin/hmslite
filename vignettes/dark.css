@@ -1,0 +1,5 @@
+/* litedown inverts the root element, which leaves the overscroll area light */
+@media (prefers-color-scheme: dark) {
+  :root { filter: none; background: #121212; }
+  body { filter: var(--dark-invert-filter, invert(1)); }
+}

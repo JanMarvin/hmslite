@@ -2,10 +2,13 @@ out <- if (length(commandArgs(TRUE))) commandArgs(TRUE)[[1]] else "site"
 dir.create(file.path(out, "reference"), recursive = TRUE, showWarnings = FALSE)
 
 vignettes <- list.files("vignettes", pattern = "\\.Rmd$", full.names = TRUE)
+# local css files are looked up next to the output
+file.copy("vignettes/dark.css", out)
 for (v in vignettes) {
   html <- file.path(out, sub("\\.Rmd$", ".html", basename(v)))
   litedown::fuse(v, output = html)
 }
+unlink(file.path(out, "dark.css"))
 
 rd_files <- sort(list.files("man", pattern = "\\.Rd$", full.names = TRUE))
 topics <- list()
@@ -101,6 +104,9 @@ nav_css <- paste(
   sep = "\n"
 )
 
+dark_css <- c("<style>", readLines("vignettes/dark.css"), "</style>")
+dark_css <- paste(dark_css, collapse = "\n")
+
 pages <- list.files(out, pattern = "\\.html$", recursive = TRUE)
 for (page in pages) {
   in_reference <- startsWith(page, "reference/")
@@ -137,7 +143,9 @@ for (page in pages) {
 
   path <- file.path(out, page)
   html <- paste(readLines(path, warn = FALSE), collapse = "\n")
-  html <- sub("</head>", paste0(nav_css, "\n</head>"), html, fixed = TRUE)
+  # the vignettes include dark.css themselves
+  css <- if (page %in% names(titles)) nav_css else paste0(nav_css, "\n", dark_css)
+  html <- sub("</head>", paste0(css, "\n</head>"), html, fixed = TRUE)
   html <- sub("<body>", paste0("<body>\n", paste(nav, collapse = "\n")), html, fixed = TRUE)
   writeLines(html, path)
 }

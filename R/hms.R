@@ -1,7 +1,8 @@
 #' Construct a time-of-day vector
 #'
 #' `hms()` creates a vector of class `hms` from numeric components.
-#' `new_hms()` wraps a numeric vector of seconds without further checks.
+#' `new_hms()` wraps a double vector of seconds. Names are kept, any other
+#' attribute is an error.
 #' `is_hms()` tests for the class.
 #'
 #' All components are optional, but if several are given they must be
@@ -33,17 +34,19 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
     n_given > 0L &&
       all(lens > 0L & (lens == 1L | lens == max(lens))) &&
       all(vapply(leading, is.numeric, logical(1))) &&
-      !any(vapply(leading, is.object, logical(1)))
+      !any(vapply(leading, is.object, logical(1))) &&
+      all(vapply(leading, function(v) is.null(dim(v)), logical(1)))
   ) {
-    secs <- as.numeric(seconds) * 1
+    n <- max(lens)
+    secs <- rep_len(as.numeric(seconds), n) * 1
     if (n_given > 1L) {
-      secs <- secs + as.numeric(minutes) * 60
+      secs <- secs + rep_len(as.numeric(minutes), n) * 60
     }
     if (n_given > 2L) {
-      secs <- secs + as.numeric(hours) * 3600
+      secs <- secs + rep_len(as.numeric(hours), n) * 3600
     }
     if (n_given > 3L) {
-      secs <- secs + as.numeric(days) * 86400
+      secs <- secs + rep_len(as.numeric(days), n) * 86400
     }
     return(new_hms(secs))
   }
@@ -56,20 +59,25 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
   )
   given <- !vapply(args, is.null, logical(1))
 
-  lens <- lengths(args[given])
+  lens <- vapply(args[given], NROW, integer(1))
   first <- which(lens != 1L)[1]
-  if (!is.na(first)) {
-    later <- seq_along(lens) > first & lens != 1L & lens != lens[[first]]
-    if (any(later)) {
-      bad <- which(later)[1]
-      stop(
-        sprintf(
-          "Can't recycle `%s` (size %d) to match `%s` (size %d).",
-          names(lens)[first], lens[[first]], names(lens)[bad], lens[[bad]]
-        ),
-        call. = FALSE
-      )
+  bad <- which(seq_along(lens) > first & lens != 1L & lens != lens[first])[1]
+
+  checked <- if (is.na(bad)) names(lens) else names(lens)[seq_len(bad)]
+  for (nm in checked) {
+    msg <- scalar_message(args[[nm]], nm)
+    if (!is.null(msg)) {
+      stop(msg, call. = FALSE)
     }
+  }
+  if (!is.na(bad)) {
+    stop(
+      sprintf(
+        "Can't recycle `%s` (size %d) to match `%s` (size %d).",
+        names(lens)[first], lens[[first]], names(lens)[bad], lens[[bad]]
+      ),
+      call. = FALSE
+    )
   }
 
   if (!any(lens == 0L)) {
@@ -95,12 +103,6 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
     stop("Can't pass only ", joined, " to `hms()`.", call. = FALSE)
   }
 
-  for (nm in names(args)[given]) {
-    if (is.character(args[[nm]])) {
-      stop("non-numeric argument to binary operator", call. = FALSE)
-    }
-  }
-
   n <- if (length(lens) == 0L) {
     0L
   } else if (any(lens == 0L)) {
@@ -110,21 +112,39 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
   }
 
   factors <- c(seconds = 1, minutes = 60, hours = 3600, days = 86400)
-  secs <- rep(0, n)
+  parts <- list()
   for (nm in names(args)[given]) {
-    secs <- secs + rep_len(as.numeric(args[[nm]]), n) * factors[[nm]]
+    arg <- args[[nm]]
+    if (lens[[nm]] != n) {
+      rows <- rep_len(1L, n)
+      if (length(dim(arg)) == 2L) {
+        arg <- arg[rows, , drop = FALSE]
+      } else if (length(dim(arg)) > 2L) {
+        arg <- array(rep(arg, each = n), c(n, dim(arg)[-1L]))
+      } else {
+        arg <- arg[rows]
+      }
+    }
+    parts[[nm]] <- arg * factors[[nm]]
   }
 
-  new_hms(secs)
+  new_hms(as.numeric(Reduce(`+`, parts)))
 }
+
+#' @importFrom methods setOldClass
+setOldClass(c("hms", "difftime"))
 
 #' @rdname hms
 #' @export
 new_hms <- function(x = numeric()) {
-  if (is.null(x)) {
-    stop(null_message(), call. = FALSE)
-  }
-  if (!is.double(x) || is.object(x) || length(dim(x)) > 1L) {
+  if (
+    !is.double(x) ||
+      !(is.null(attributes(x)) || identical(names(attributes(x)), "names"))
+  ) {
+    msg <- scalar_message(x, "x")
+    if (!is.null(msg)) {
+      stop(msg, call. = FALSE)
+    }
     stop(
       sprintf(
         "`x` must be a vector with type <double>.\nInstead, it has type <%s>.",
@@ -154,10 +174,49 @@ bullet_symbols <- function() {
   }
 }
 
-null_message <- function() {
+scalar_message <- function(x, arg) {
+  symbols <- bullet_symbols()
+  what <- switch(
+    typeof(x),
+    "NULL" = "`NULL`",
+    builtin = ,
+    special = "a primitive function",
+    closure = "a function",
+    symbol = "a symbol",
+    language = "a call",
+    environment = "an environment",
+    expression = "an expression vector",
+    pairlist = "a pairlist node"
+  )
+  s3_list <- is.list(x) && is.object(x) && !inherits(
+    x,
+    c("list", "AsIs", "data.frame", "POSIXlt", "numeric_version", "vctrs_vctr")
+  )
+  if (is.null(what) && !s3_list) {
+    return(NULL)
+  }
+  if (is.object(x)) {
+    what <- paste0("a <", class(x)[1], "> object")
+  }
+
   paste0(
-    "`x` must be a vector, not `NULL`.\n",
-    bullet_symbols()[["info"]], " Read our FAQ about scalar types ",
-    "(`?vctrs::faq_error_scalar_type`) to learn more."
+    "`", arg, "` must be a vector, not ", what, ".\n",
+    if (s3_list) {
+      paste0(
+        symbols[["cross"]], " Detected incompatible scalar S3 list. ",
+        "To be treated as a vector, the object must explicitly inherit from ",
+        "<list> or should implement a `vec_proxy()` method. ",
+        "Class: <", paste(class(x), collapse = "/"), ">.\n",
+        symbols[["info"]], " If this object comes from a package, please ",
+        "report this error to the package author.\n"
+      )
+    },
+    symbols[["info"]], " Read our FAQ about ",
+    if (s3_list) {
+      "creating vector types (`?vctrs::howto_faq_fix_scalar_type_error`)"
+    } else {
+      "scalar types (`?vctrs::faq_error_scalar_type`)"
+    },
+    " to learn more."
   )
 }

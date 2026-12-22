@@ -43,3 +43,19 @@ assert(
   identical(round_hms(hms(NA), digits = 0), hms(NA)),
   inherits(round_hms(hms(1.2), digits = 0), "hms")
 )
+
+assert(
+  "integer64 digits are rejected",
+  grepl("whole number",
+        err(round_hms(hms(5), digits = structure(1, class = "integer64"))),
+        fixed = TRUE)
+)
+
+assert(
+  "data frames are not rounded",
+  all(vapply(
+    list(round_hms, trunc_hms, floor_hms, ceiling_hms),
+    function(f) grepl("data frame", err(f(data.frame(a = 1), 1)), fixed = TRUE),
+    logical(1)
+  ))
+)

@@ -4,6 +4,7 @@
 \alias{as_hms}
 \alias{as_hms.default}
 \alias{as_hms.NULL}
+\alias{as_hms.AsIs}
 \alias{as_hms.hms}
 \alias{as_hms.numeric}
 \alias{as_hms.logical}
@@ -21,6 +22,8 @@ as_hms(x, ...)
 \method{as_hms}{default}(x, ...)
 
 \method{as_hms}{`NULL`}(x, ...)
+
+\method{as_hms}{AsIs}(x, ...)
 
 \method{as_hms}{hms}(x, ...)
 
@@ -56,7 +59,8 @@ An object of class \code{hms}.
 }
 \description{
 \code{as_hms()} converts numeric seconds, text, \code{difftime}, \code{POSIXt} and
-all-\code{NA} logical vectors to class \code{hms}. \code{POSIXt} input is not converted
+all-\code{NA} logical vectors to class \code{hms}. As in hms, classes that extend one
+of these are an error. \code{POSIXt} input is not converted
 between time zones: the time of day is taken as printed.
 \code{as.hms()} is a deprecated alias that additionally accepts \code{tz}, and
 warns once per session.

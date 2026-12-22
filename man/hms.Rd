@@ -26,7 +26,8 @@ An object of class \code{c("hms", "difftime")} with units \code{"secs"}.
 }
 \description{
 \code{hms()} creates a vector of class \code{hms} from numeric components.
-\code{new_hms()} wraps a numeric vector of seconds without further checks.
+\code{new_hms()} wraps a double vector of seconds. Names are kept, any other
+attribute is an error.
 \code{is_hms()} tests for the class.
 }
 \details{

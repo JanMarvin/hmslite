@@ -19,6 +19,9 @@
 #' @export
 round_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
+  if (is.data.frame(x)) {
+    stop("`x` must be a vector, not a data frame.", call. = FALSE)
+  }
   out <- round(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
   attrs[c("names", "dim", "dimnames")] <- NULL
@@ -30,6 +33,9 @@ round_hms <- function(x, secs = NULL, digits = NULL) {
 #' @export
 trunc_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
+  if (is.data.frame(x)) {
+    stop("`x` must be a vector, not a data frame.", call. = FALSE)
+  }
   out <- trunc(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
   attrs[c("names", "dim", "dimnames")] <- NULL
@@ -41,6 +47,9 @@ trunc_hms <- function(x, secs = NULL, digits = NULL) {
 #' @export
 ceiling_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
+  if (is.data.frame(x)) {
+    stop("`x` must be a vector, not a data frame.", call. = FALSE)
+  }
   out <- ceiling(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
   attrs[c("names", "dim", "dimnames")] <- NULL
@@ -52,6 +61,9 @@ ceiling_hms <- function(x, secs = NULL, digits = NULL) {
 #' @export
 floor_hms <- function(x, secs = NULL, digits = NULL) {
   secs <- digits_to_secs(secs, digits)
+  if (is.data.frame(x)) {
+    stop("`x` must be a vector, not a data frame.", call. = FALSE)
+  }
   out <- floor(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
   attrs[c("names", "dim", "dimnames")] <- NULL
@@ -68,8 +80,8 @@ digits_to_secs <- function(secs, digits) {
     return(secs)
   }
 
-  if (!is.numeric(digits) || length(digits) != 1L || is.na(digits) ||
-        digits != round(digits)) {
+  if (!is.numeric(digits) || inherits(digits, "integer64") ||
+        length(digits) != 1L || is.na(digits) || digits != round(digits)) {
     stop("`digits` must be a whole number", call. = FALSE)
   }
 

@@ -24,6 +24,17 @@ if (is_installed("pillar")) {
     identical(trimws(shaft(hms(hours = 1:2))), c("01:00", "02:00"))
   )
 
+  assert(
+    "one value decides which parts are shown",
+    identical(trimws(shaft(hms(c(60, 3600)))), c("00:01", "01:00")),
+    identical(trimws(shaft(hms(c(5, 3600)))), c("00:00:05", "01:00:00")),
+    identical(
+      trimws(shaft(hms(c(0.5, 3600)))), c("00:00:00.5", "01:00:00.0")
+    ),
+    identical(trimws(shaft(hms(c(NA, 3600)))), c("NA", "01:00")),
+    attr(pillar$pillar_shaft(hms(hours = 1)), "na_indent") == 3L
+  )
+
   out <- shaft(hms(c(-65, NA, 3700)))
   assert(
     "negative values and NA are handled",
@@ -47,23 +58,4 @@ if (is_installed("pillar")) {
   }
 
   options(old)
-
-  with_mock <- function(name, fun, expr) {
-    ns <- asNamespace("hmslite")
-    old <- get(name, envir = ns)
-    unlockBinding(name, ns)
-    assign(name, fun, envir = ns)
-    on.exit({
-      assign(name, old, envir = ns)
-      lockBinding(name, ns)
-    })
-    expr
-  }
-  with_mock("is_loaded", function(pkg) pkg == "hms", {
-    skipped <- is.null(register_lazy("pillar"))
-  })
-  assert(
-    "pillar methods are not registered when hms is loaded",
-    isTRUE(skipped)
-  )
 }

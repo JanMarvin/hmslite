@@ -11,6 +11,7 @@ Implements an S3 class for storing and formatting time-of-day values, based on t
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://janmarvin.github.io/hmslite/}
   \item \url{https://github.com/JanMarvin/hmslite}
   \item Report bugs at \url{https://github.com/JanMarvin/hmslite/issues}
 }

@@ -1,3 +1,20 @@
+#' vctrs methods
+#'
+#' First-level methods for `vctrs::vec_ptype2()` and `vctrs::vec_cast()`.
+#' They are exported, as in hms, so that other packages can add methods for
+#' their own classes. They are not meant to be called directly.
+#'
+#' @param x,y,to Vectors.
+#' @param ... Passed on to methods.
+#' @param x_arg,y_arg Argument names used in error messages.
+#' @return For `vec_ptype2.hms()` an empty `hms` vector, for `vec_cast.hms()`
+#'   an `hms` vector.
+#' @examples
+#' vec_ptype2.hms(hms(1), hms(2))
+#' vec_cast.hms(1, hms())
+#' @keywords internal
+#' @name hms-vctrs
+#' @export vec_ptype2.hms
 vec_ptype2.hms <- function(x, y, ..., x_arg = "", y_arg = "") {  # nolint
   UseMethod("vec_ptype2.hms", y)
 }
@@ -18,6 +35,8 @@ vec_ptype2.hms.default <- function(x, y, ..., x_arg = "", y_arg = "") {
   default(x, y, ..., x_arg = x_arg, y_arg = y_arg)
 }
 
+#' @rdname hms-vctrs
+#' @export vec_cast.hms
 vec_cast.hms <- function(x, to, ...) {  # nolint
   UseMethod("vec_cast.hms")
 }
@@ -83,7 +102,12 @@ vctrs_methods <- function() {
     }),
     list("vec_cast.double", "hms", function(x, to, ...) {
       out <- as.numeric(x)
-      names(out) <- names(x)
+      if (is.null(dim(x))) {
+        names(out) <- names(x)
+      } else {
+        dim(out) <- dim(x)
+        dimnames(out) <- dimnames(x)
+      }
       out
     }),
     list("vec_cast.integer", "hms", function(x, to, ...) {
@@ -99,10 +123,6 @@ lazy_methods <- function() {
 }
 
 register_lazy <- function(pkg) {
-  if (is_loaded("hms")) {
-    return(invisible(NULL))
-  }
-
   pkg_ns <- asNamespace(pkg)
   for (m in lazy_methods()[[pkg]]) {
     registerS3method(m[[1]], m[[2]], m[[3]], envir = pkg_ns)

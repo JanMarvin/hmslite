@@ -141,3 +141,108 @@ assert(
   identical(parse_hms(rep("01:02:03", 2000)), hms(rep(3723, 2000))),
   identical(parse_hm(rep(c("01:02", "x"), 1000))[1:2], hms(c(3720, NA)))
 )
+
+assert(
+  "as_hms() needs x and ignores empty arguments",
+  grepl("\"x\"", err(as_hms()), fixed = TRUE),
+  identical(as_hms(1, ), hms(1))
+)
+
+assert(
+  "one TRUE or FALSE among NA is an error",
+  grepl("<logical> to <time>", err(as_hms(c(NA, TRUE))), fixed = TRUE)
+)
+
+assert(
+  "lossy positions are listed exactly",
+  identical(
+    err(as_hms(rep("x", 5))),
+    "Lossy cast from <character> to <hms> at position(s) 1, 2, 3, 4, 5"
+  ),
+  identical(
+    err(as_hms(rep("x", 6))),
+    paste(
+      "Lossy cast from <character> to <hms> at position(s)",
+      "1, 2, 3, 4, 5, ... (and 1 more)"
+    )
+  )
+)
+
+assert(
+  "one and several unused arguments are counted",
+  grepl("Problematic argument:", err(as_hms(1, a = 2)), fixed = TRUE),
+  grepl("Problematic arguments:", err(as_hms(1, a = 2, 3)), fixed = TRUE)
+)
+
+assert(
+  "as_hms() unwraps I()",
+  identical(as_hms(I(1)), hms(1)),
+  identical(as_hms(I("01:02:03")), hms(3, 2, 1)),
+  identical(as_hms(I(hms(1))), hms(1))
+)
+
+assert(
+  "as_hms() accepts plain logical NA vectors only",
+  identical(names(attributes(as_hms(NA))), c("class", "units")),
+  grepl("<logical> to <time>", err(as_hms(logical())), fixed = TRUE),
+  grepl("<logical[,1]>", err(as_hms(matrix(NA))), fixed = TRUE),
+  identical(
+    as.numeric(as_hms(structure(c(NA, NA), class = "vctrs_unspecified"))),
+    c(NA_real_, NA_real_)
+  )
+)
+
+setClass("hmslite_num", contains = "numeric",
+         where = globalenv())
+assert(
+  "type names in errors use the first class",
+  grepl("<hmslite_num> to", err(as_hms(new("hmslite_num", 1))), fixed = TRUE),
+  grepl("<foo> to", err(as_hms(structure(1, class = "foo"))), fixed = TRUE),
+  grepl("<data.frame> to", err(as_hms(data.frame(a = 1))), fixed = TRUE),
+  grepl("<integer64> to", err(as_hms(structure(1, class = "integer64"))),
+        fixed = TRUE),
+  grepl("type <I<double>>", err(new_hms(I(1))), fixed = TRUE),
+  grepl("<ordered", err(as_hms(ordered("a"))), fixed = TRUE),
+  grepl("type <logical>",
+        err(new_hms(structure(NA, class = "vctrs_unspecified"))), fixed = TRUE),
+  grepl("<factor<>>", err(as_hms(factor(NA))), fixed = TRUE)
+)
+
+extended <- structure(1, units = "secs", class = c("foo", "hms", "difftime"))
+mins <- structure(1, units = "mins", class = c("foo", "difftime"))
+time <- structure(1, class = c("foo", "POSIXct", "POSIXt"))
+assert(
+  "classes extending a supported class are rejected as in hms",
+  grepl("<foo> to <time>", err(as_hms(extended)), fixed = TRUE),
+  grepl("<foo> to <time>", err(as_hms(mins)), fixed = TRUE),
+  grepl("<foo> to <time>", err(as_hms(time)), fixed = TRUE),
+  grepl("<foo> to <time>",
+        err(as_hms(structure("01:02:03", class = c("foo", "character")))),
+        fixed = TRUE),
+  grepl("<foo> to <time>",
+        err(as_hms(structure(NA, class = c("foo", "logical")))), fixed = TRUE),
+  grepl("<foo> to <character>", err(format(extended)), fixed = TRUE),
+  grepl("<foo> to <datetime", err(as.POSIXct(extended)), fixed = TRUE),
+  grepl("<foo> to <time>", err(seq(hms(1), extended)), fixed = TRUE),
+  grepl("<foo> to <time>", err(c(extended)), fixed = TRUE),
+  grepl("`..1` <foo> and `..2` <time>", err(c(extended, hms(1))), fixed = TRUE),
+  grepl("`..1` <time> and `..2` <foo>", err(c(hms(1), extended)), fixed = TRUE),
+  grepl("`value` <foo> to <time>", err(subassign_hms(hms(1), 1, extended)),
+        fixed = TRUE)
+)
+
+int_hms <- structure(1L, units = "secs", class = c("hms", "difftime"))
+assert(
+  "c() rejects hms objects that are not double",
+  grepl("type <integer>", err(c(hms(1), int_hms)), fixed = TRUE)
+)
+
+assert(
+  "hms objects wrapped in I() can be converted and printed",
+  identical(as.character(I(hms(1))), "00:00:01"),
+  identical(as.POSIXct(I(hms(1))), as.POSIXct(hms(1))),
+  any(grepl("00:00:01", capture.output(print(data.frame(a = I(hms(1))))),
+            fixed = TRUE)),
+  grepl("<foo>", err(c(hms(1), structure(NA, class = c("foo", "logical")))),
+        fixed = TRUE)
+)

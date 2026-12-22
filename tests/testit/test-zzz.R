@@ -68,21 +68,80 @@ if (!is_loaded("hms")) {
     assert("the load hook is removed on unload", isTRUE(hook_removed))
 
     .onUnload()
-    with_mock("is_loaded", function(pkg) pkg == "hms", {
+    with_mock("hms_in_charge", function() TRUE, {
       .onLoad("", "hmslite")
-      skipped <- is.null(register_lazy("vctrs"))
+      for (hook in getHook(load_event)) {
+        hook()
+      }
     })
     none <- !registered("format.hms") &&
       !registered("vec_cast.hms", vctrs_table)
     .onUnload()
     .onLoad("", "hmslite")
     assert(
-      "nothing is registered when hms is already loaded",
-      isTRUE(skipped), isTRUE(none)
+      "nothing is registered while hms is in charge",
+      isTRUE(none)
     )
   }
 
+  fake_info <- new.env()
+  assign("spec", c(name = "hms", version = "0"), envir = fake_info)
+  fake_hms <- list2env(list(.__NAMESPACE__. = fake_info), parent = baseenv())
+  hms_format <- function(x, ...) "hms"
+  environment(hms_format) <- fake_hms
+
+  not_loaded <- hms_in_charge()
+  with_mock("is_loaded", function(pkg) pkg != "pillar", {
+    still_loading <- hms_in_charge()
+    registerS3method("format", "hms", hms_format)
+    registered_hms <- hms_in_charge()
+  })
+  assert(
+    "hms is in charge only once its methods are registered",
+    !not_loaded, !still_loading, registered_hms
+  )
+
+  registerS3method("format", "hms", hms_format)
+  for (hook in getHook(packageEvent("hms", "onLoad"))) {
+    hook()
+  }
+  assert(
+    "nothing of hmslite stays registered once hms is loaded",
+    !registered("print.hms"), registered("format.hms")
+  )
+
+  unload_event <- packageEvent("hms", "onUnload")
+  for (hook in getHook(unload_event)) {
+    hook()
+  }
+  assert(
+    "hmslite takes over when hms is unloaded",
+    identical(format(hms(1)), "00:00:01"),
+    identical(
+      topenv(environment(get("format.hms", envir = base_table))),
+      asNamespace("hmslite")
+    )
+  )
+
   .onUnload()
+  assert(
+    "no hook is left behind",
+    !any(vapply(
+      c("vctrs", "pillar", "hms"),
+      function(pkg) {
+        hooks <- c(
+          getHook(packageEvent(pkg, "onLoad")),
+          getHook(packageEvent(pkg, "onUnload"))
+        )
+        any(vapply(
+          hooks,
+          function(h) identical(topenv(environment(h)), asNamespace("hmslite")),
+          logical(1)
+        ))
+      },
+      logical(1)
+    ))
+  )
   with_mock("is_loaded", function(pkg) FALSE, {
     unloaded <- is.null(.onUnload())
   })

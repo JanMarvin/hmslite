@@ -1,7 +1,8 @@
 #' Convert to a time-of-day vector
 #'
 #' `as_hms()` converts numeric seconds, text, `difftime`, `POSIXt` and
-#' all-`NA` logical vectors to class `hms`. `POSIXt` input is not converted
+#' all-`NA` logical vectors to class `hms`. As in hms, classes that extend one
+#' of these are an error. `POSIXt` input is not converted
 #' between time zones: the time of day is taken as printed.
 #' `as.hms()` is a deprecated alias that additionally accepts `tz`, and
 #' warns once per session.
@@ -17,8 +18,17 @@
 #' as_hms(as.POSIXct("2026-12-14 13:26:00", tz = "UTC"))
 #' @export
 as_hms <- function(x, ...) {
+  dots <- list()
   if (...length() > 0L) {
     dots <- as.list(substitute(list(...)))[-1L]
+    given <- vapply(
+      seq_along(dots),
+      function(i) !identical(dots[[i]], quote(expr = )),
+      logical(1)
+    )
+    dots <- dots[given]
+  }
+  if (length(dots) > 0L) {
     shown <- vapply(
       seq_along(dots),
       function(i) {
@@ -40,12 +50,24 @@ as_hms <- function(x, ...) {
       call. = FALSE
     )
   }
+  force(x)
   UseMethod("as_hms")
 }
 
 #' @rdname as_hms
 #' @export
 as_hms.default <- function(x, ...) {
+  if (inherits(x, "vctrs_unspecified")) {
+    return(structure(
+      rep(NA_real_, length(x)),
+      class = c("hms", "difftime"),
+      units = "secs"
+    ))
+  }
+  msg <- scalar_message(x, "x")
+  if (!is.null(msg)) {
+    stop(msg, call. = FALSE)
+  }
   stop(
     sprintf("Can't convert `x` <%s> to <time>.", type_name(x)),
     call. = FALSE
@@ -60,13 +82,26 @@ as_hms.NULL <- function(x, ...) {
 
 #' @rdname as_hms
 #' @export
+as_hms.AsIs <- function(x, ...) {
+  oldClass(x) <- setdiff(oldClass(x), "AsIs")
+  as_hms(x)
+}
+
+#' @rdname as_hms
+#' @export
 as_hms.hms <- function(x, ...) {
+  if (class(x)[1] != "hms") {
+    return(as_hms.default(x))
+  }
   x
 }
 
 #' @rdname as_hms
 #' @export
 as_hms.numeric <- function(x, ...) {
+  if (is.object(x)) {
+    return(as_hms.default(x))
+  }
   if (is.double(x)) {
     return(new_hms(x))
   }
@@ -76,8 +111,14 @@ as_hms.numeric <- function(x, ...) {
 #' @rdname as_hms
 #' @export
 as_hms.logical <- function(x, ...) {
-  if (!all(is.na(x))) {
-    stop("Can't convert `x` <logical> to <time>.", call. = FALSE)
+  if (is.object(x)) {
+    return(as_hms.default(x))
+  }
+  if (length(x) == 0L || !is.null(dim(x)) || !all(is.na(x))) {
+    stop(
+      sprintf("Can't convert `x` <%s> to <time>.", type_name(x)),
+      call. = FALSE
+    )
   }
   structure(
     as.numeric(x),
@@ -89,6 +130,9 @@ as_hms.logical <- function(x, ...) {
 #' @rdname as_hms
 #' @export
 as_hms.difftime <- function(x, ...) {
+  if (class(x)[1] != "difftime") {
+    return(as_hms.default(x))
+  }
   units(x) <- "secs"
   new_hms(as.numeric(x))
 }
@@ -96,10 +140,13 @@ as_hms.difftime <- function(x, ...) {
 #' @rdname as_hms
 #' @export
 as_hms.character <- function(x, ...) {
+  if (is.object(x)) {
+    return(as_hms.default(x))
+  }
   out <- parse_hms(x)
   lossy <- which(is.na(out) & !is.na(x))
   if (length(lossy) > 0L) {
-    shown <- utils::head(lossy, 5L)
+    shown <- lossy[seq_len(min(length(lossy), 5L))]
     more <- length(lossy) - length(shown)
     msg <- paste0(
       "Lossy cast from <character> to <hms> at position(s) ",
@@ -114,12 +161,21 @@ as_hms.character <- function(x, ...) {
 #' @rdname as_hms
 #' @export
 as_hms.POSIXt <- function(x, ...) {
+  if (!(class(x)[1] %in% c("POSIXct", "POSIXlt"))) {
+    return(as_hms.default(x))
+  }
   lt <- as.POSIXlt(x)
   hms(seconds = lt$sec, minutes = lt$min, hours = lt$hour)
 }
 
 #' @exportS3Method NULL
 as.POSIXct.hms <- function(x, ...) {
+  if (setdiff(class(x), "AsIs")[1] != "hms") {
+    stop(
+      sprintf("Can't convert `x` <%s> to <datetime<local>>.", type_name(x)),
+      call. = FALSE
+    )
+  }
   structure(
     as.numeric(x),
     tzone = "UTC",
@@ -137,33 +193,44 @@ type_name <- function(x) {
   if (is.null(tz) || is.na(tz) || !nzchar(tz)) {
     tz <- "local"
   }
-
-  if (inherits(x, "hms")) {
-    "time"
-  } else if (inherits(x, "difftime")) {
-    paste0("duration<", attr(x, "units"), ">")
-  } else if (inherits(x, "Date")) {
-    "date"
-  } else if (inherits(x, "POSIXct")) {
-    paste0("datetime<", tz, ">")
-  } else if (inherits(x, "POSIXlt")) {
-    paste0("POSIXlt<", tz, ">")
+  shape <- if (length(dim(x)) == 1L) {
+    "[1d]"
   } else if (length(dim(x)) > 1L) {
-    base <- if (is.double(x)) "double" else typeof(x)
-    paste0(base, "[", paste(c("", dim(x)[-1L]), collapse = ","), "]")
-  } else if (is.factor(x)) {
-    sub("<>", "", paste0("factor<", factor_hash(x), ">"), fixed = TRUE)
-  } else if (is.double(x)) {
-    "double"
-  } else {
-    typeof(x)
+    paste0("[,", paste(dim(x)[-1L], collapse = ","), "]")
   }
+
+  if (!is.object(x)) {
+    return(paste0(typeof(x), shape))
+  }
+  switch(
+    class(x)[1],
+    hms = "time",
+    difftime = paste0("duration<", attr(x, "units"), ">"),
+    Date = "date",
+    POSIXct = paste0("datetime<", tz, ">"),
+    POSIXlt = paste0("POSIXlt<", tz, ">"),
+    factor = ,
+    ordered = {
+      hash <- factor_hash(x)
+      paste0(class(x)[1], if (!is.na(hash)) paste0("<", hash, ">"), shape)
+    },
+    AsIs = paste0("I<", typeof(x), shape, ">"),
+    integer64 = ,
+    table = paste0(class(x)[1], shape),
+    vctrs_unspecified = typeof(x),
+    class(x)[1]
+  )
 }
 
 factor_hash <- function(x) {
-  if (!is_installed("rlang")) {
+  if (length(levels(x)) == 0L) {
     return("")
   }
-  hash <- getExportedValue("rlang", "hash")
-  substr(hash(levels(x)), 1L, 5L)
+  if (!is_installed("rlang")) {
+    return(NA_character_)
+  }
+  tryCatch(
+    substr(getExportedValue("rlang", "hash")(levels(x)), 1L, 5L),
+    error = function(e) NA_character_
+  )
 }

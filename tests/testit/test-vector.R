@@ -132,3 +132,79 @@ assert(
   identical(round_hms(1.4, 1), 1),
   identical(class(round_hms(as.difftime(1.4, units = "mins"), 1)), "difftime")
 )
+
+assert(
+  "c() uses argument names",
+  identical(names(c(hms(1), b = hms(2))), c("", "b")),
+  identical(names(c(hms(1), b = NA)), c("", "b")),
+  identical(names(c(hms(1), b = hms())), ""),
+  grepl("`a` with a vector of length > 1", err(c(hms(1), a = hms(1:2))),
+        fixed = TRUE),
+  grepl("`a` with a named vector", err(c(hms(1), a = x[1])), fixed = TRUE),
+  grepl("`..1` <time> and `b` <double>", err(c(hms(1), b = 3)), fixed = TRUE)
+)
+
+mins <- structure(1, units = "mins", class = c("hms", "difftime"))
+assert(
+  "c() checks its input",
+  identical(attr(c(mins), "units"), "mins"),
+  grepl("<logical>", err(c(hms(1), logical())), fixed = TRUE),
+  grepl("<logical>", err(c(hms(1), c(NA, TRUE))), fixed = TRUE),
+  grepl("<logical[,1]>", err(c(hms(1), matrix(NA))), fixed = TRUE),
+  grepl("<double>", err(c(hms(1), I(hms(2)))), fixed = TRUE),
+  grepl("not a primitive function", err(c(hms(1), sum)), fixed = TRUE),
+  identical(as.numeric(c(I(hms(1)))), 1),
+  grepl("`..1` <double> and `..2` <time>", err(c(I(hms(1)), hms(2))),
+        fixed = TRUE)
+)
+
+if (is_installed("vctrs")) {
+  assert(
+    "c() leaves vctrs arguments to vctrs",
+    identical(c(hms(1), .ptype = hms()), c(hms(1))),
+    identical(c(hms(1), hms(2), .ptype = double()), c(1, 2))
+  )
+}
+
+arr <- hms(1:2)
+dim(arr) <- c(1, 2)
+dimnames(arr) <- list("r", c("p", "q"))
+empty <- hms()
+dim(empty) <- c(0, 2)
+assert(
+  "as.character() and format() keep dimensions",
+  identical(dim(as.character(arr)), 1:2),
+  identical(dimnames(format(arr)), list("r", c("p", "q"))),
+  identical(dim(as.character(empty)), c(0L, 2L)),
+  grepl("type <double[,2]>", err(arr[1] <- 1), fixed = TRUE)
+)
+
+named <- hms()
+names(named) <- character()
+blank <- hms(1)
+names(blank) <- ""
+assert(
+  "empty names are kept",
+  identical(names(as.character(named)), character()),
+  identical(names(c(hms(1), blank)), c("", "")),
+  identical(names(c(hms(1), b = blank)), c("", "b"))
+)
+
+x <- hms(1:2)
+assert(
+  "assigning a function is an error",
+  grepl("`value` must be a vector, not a primitive", err(x[1] <- sum),
+        fixed = TRUE)
+)
+x[1] <- -hms(3)
+assert("a negated value can be assigned", identical(x, hms(c(-3, 2))))
+
+nx <- hms(1:2)
+names(nx) <- c("a", "b")
+assert(
+  "rep() and as.list() methods keep class, units and names",
+  identical(rep.hms(nx, 2), rep(nx, 2)),
+  identical(names(rep.hms(nx, 2)), c("a", "b", "a", "b")),
+  identical(as.list.hms(hms(1:2)), as.list(hms(1:2))),
+  identical(as.list(hms(1:2)), list(hms(1), hms(2)))
+)

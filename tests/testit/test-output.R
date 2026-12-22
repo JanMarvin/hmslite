@@ -70,10 +70,10 @@ assert(
   "formatting fails on non-numeric data as it does for hms",
   identical(
     err(format(structure("a", units = "secs", class = c("hms", "difftime")))),
-    "non-numeric argument to binary operator"
+    err("a" * 1)
   ),
   identical(
     err(format(structure(1i, units = "secs", class = c("hms", "difftime")))),
-    "invalid comparison with complex values"
+    err(1i < 0)
   )
 )

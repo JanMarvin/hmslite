@@ -1,6 +1,7 @@
 if (is_installed("vctrs")) {
   vctrs <- asNamespace("vctrs")
   mins <- as.difftime(1, units = "mins")
+  epoch <- as.POSIXct("1970-01-01", tz = "UTC")
 
   assert(
     "vctrs combines hms with compatible types",
@@ -28,8 +29,8 @@ if (is_installed("vctrs")) {
     identical(vctrs$vec_cast(hms(1), character()), "00:00:01"),
     identical(vctrs$vec_cast(hms(1), double()), 1),
     identical(vctrs$vec_cast(hms(1), integer()), 1L),
-    inherits(vctrs$vec_cast(hms(1), as.POSIXct(0, tz = "UTC")), "POSIXct"),
-    inherits(vctrs$vec_cast(hms(1), as.POSIXlt(0, tz = "UTC")), "POSIXlt"),
+    inherits(vctrs$vec_cast(hms(1), epoch), "POSIXct"),
+    inherits(vctrs$vec_cast(hms(1), as.POSIXlt(epoch)), "POSIXlt"),
     inherits(vctrs$vec_cast(hms(1), mins), "difftime"),
     has_error(vctrs$vec_cast(TRUE, hms()))
   )
@@ -84,3 +85,23 @@ assert(
   !has_warning(is.hms(hms(1))),
   isTRUE(suppressWarnings(is.hms(hms(1))))
 )
+
+if (is_installed("vctrs")) {
+  arr <- hms(1:2)
+  dim(arr) <- c(1, 2)
+  assert(
+    "vctrs casts to double keep dimensions",
+    identical(vctrs$vec_cast(arr, double()), matrix(c(1, 2), 1))
+  )
+}
+
+if (is_installed("vctrs")) {
+  registerS3method("vec_cast.hms", "hmslite_foo", function(x, to, ...) hms(42),
+                   envir = asNamespace("hmslite"))
+  assert(
+    "other packages can add methods for their own classes",
+    identical(
+      vctrs$vec_cast(structure(1, class = "hmslite_foo"), hms()), hms(42)
+    )
+  )
+}

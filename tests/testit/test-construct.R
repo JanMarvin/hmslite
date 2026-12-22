@@ -57,11 +57,11 @@ assert(
   ),
   identical(
     err(hms("a", numeric())),
-    "non-numeric argument to binary operator"
+    err("a" * 1)
   ),
   identical(
     err(hms(NA_character_, 1)),
-    "non-numeric argument to binary operator"
+    err("a" * 1)
   )
 )
 
@@ -75,10 +75,10 @@ assert(
     err(new_hms(as.difftime(1, units = "mins"))),
     fixed = TRUE
   ),
-  grepl("type <date>", err(new_hms(as.Date(1))), fixed = TRUE),
+  grepl("type <date>", err(new_hms(as.Date("1970-01-02"))), fixed = TRUE),
   grepl(
     "type <POSIXlt<UTC>>",
-    err(new_hms(as.POSIXlt(as.POSIXct(1, tz = "UTC")))),
+    err(new_hms(as.POSIXlt("1970-01-01", tz = "UTC"))),
     fixed = TRUE
   ),
   grepl(
@@ -124,7 +124,7 @@ assert(
 
 assert(
   "character NA is rejected like hms",
-  grepl("non-numeric", err(hms(NA_character_)), fixed = TRUE)
+  identical(err(hms(NA_character_)), err("a" * 1))
 )
 
 assert(
@@ -157,3 +157,63 @@ if (l10n_info()[["UTF-8"]]) {
     )
   )
 }
+
+assert(
+  "new_hms() rejects attributes other than names",
+  identical(names(new_hms(c(a = 1))), "a"),
+  grepl("type <double>", err(new_hms(structure(1, units = "mins"))),
+        fixed = TRUE),
+  grepl("type <double[1d]>", err(new_hms(array(1, 2))), fixed = TRUE)
+)
+
+s3_list <- structure(list(1), class = "foo")
+assert(
+  "objects that are not vectors are named in errors",
+  grepl("not a primitive function.", err(new_hms(sum)), fixed = TRUE),
+  grepl("not a function.", err(as_hms(function(x) x)), fixed = TRUE),
+  grepl("not a symbol.", err(as_hms(quote(a))), fixed = TRUE),
+  grepl("not a call.", err(as_hms(quote(a + b))), fixed = TRUE),
+  grepl("not an environment.", err(as_hms(globalenv())), fixed = TRUE),
+  grepl("not an expression vector.", err(as_hms(expression(a))), fixed = TRUE),
+  grepl("not a <formula> object.", err(as_hms(y ~ x)), fixed = TRUE),
+  grepl("incompatible scalar S3 list", err(as_hms(s3_list)), fixed = TRUE),
+  grepl("`minutes` must be a vector", err(hms(1, sum)), fixed = TRUE)
+)
+
+m <- matrix(1:4, 2)
+assert(
+  "hms() recycles rows of matrices",
+  identical(hms(m, 1:2), hms(c(61, 122, 63, 124))),
+  identical(hms(m, 1), hms(c(61, 62, 63, 64))),
+  identical(hms(matrix(1:2, 1), 1:3), hms(c(61, 121, 181, 62, 122, 182))),
+  identical(hms(array(1:2, c(1, 1, 2)), 1:2), hms(c(61, 121, 62, 122))),
+  grepl("`seconds` (size 2) to match `minutes` (size 4)", err(hms(m, 1:4)),
+        fixed = TRUE)
+)
+
+assert(
+  "one NA does not make other types acceptable",
+  grepl("must be <numeric>", err(hms(c("a", NA))), fixed = TRUE),
+  grepl("must be <numeric>", err(hms(c(TRUE, NA), 1)), fixed = TRUE)
+)
+
+assert(
+  "hms() rejects lists",
+  has_error(hms(list(NA))),
+  identical(err(hms(m, matrix(1:6, 2), "a", numeric())),
+            "Can't recycle `seconds` (size 2) to match `days` (size 0)."),
+  identical(err(hms(m, matrix(1:6, 2), NA_character_)), err("a" * 1)),
+  has_error(hms(list()))
+)
+
+local({
+  setClass("hmslite_slot", representation(time = "hms"))
+  setGeneric("hmslite_generic", function(x) standardGeneric("hmslite_generic"))
+  setMethod("hmslite_generic", "difftime", function(x) "difftime")
+}, envir = globalenv())
+assert(
+  "hms is known to S4 and extends difftime",
+  identical(new("hmslite_slot", time = hms(1))@time, hms(1)),
+  identical(get("hmslite_generic", globalenv())(hms(1)), "difftime"),
+  is(hms(1), "difftime")
+)

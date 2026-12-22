@@ -40,9 +40,19 @@ tic_strings <- function(tics) {
 
 #' @exportS3Method NULL
 as.character.hms <- function(x, ...) {
+  if (setdiff(class(x), "AsIs")[1] != "hms") {
+    stop(
+      sprintf("Can't convert `x` <%s> to <character>.", type_name(x)),
+      call. = FALSE
+    )
+  }
   if (length(x) == 0L) {
     out <- logical()
-    names(out) <- names(x)
+    if (is.null(dim(x))) {
+      names(out) <- names(x)
+    } else {
+      dim(out) <- dim(x)
+    }
     return(out)
   }
   p <- decompose_hms(x)
@@ -58,7 +68,12 @@ as.character.hms <- function(x, ...) {
     tic_strings(p$tics)
   )
   out[is.na(x)] <- NA_character_
-  names(out) <- names(x)
+  if (is.null(dim(x))) {
+    names(out) <- names(x)
+  } else {
+    dim(out) <- dim(x)
+    dimnames(out) <- dimnames(x)
+  }
   out
 }
 
@@ -91,14 +106,30 @@ subassign_hms <- function(x, i, value) {
     i <- TRUE
   }
   secs <- as.numeric(x)
-  names(secs) <- names(x)
+  if (is.null(dim(x))) {
+    names(secs) <- names(x)
+  } else {
+    dim(secs) <- dim(x)
+  }
   if (is.null(value)) {
-    stop(null_message(), call. = FALSE)
+    stop(scalar_message(value, "x"), call. = FALSE)
+  }
+  if (identical(class(value), "numeric")) {
+    attr(value, "units") <- NULL
   }
   value <- tryCatch(
     as_hms(value),
     error = function(e) {
-      msg <- sub("`x`", "`value`", conditionMessage(e), fixed = TRUE)
+      msg <- sub(
+        "Can't convert `x`", "Can't convert `value`", conditionMessage(e),
+        fixed = TRUE
+      )
+      if (!is.object(value)) {
+        msg <- sub(
+          "`x` must be a vector, not", "`value` must be a vector, not", msg,
+          fixed = TRUE
+        )
+      }
       stop(msg, call. = FALSE)
     }
   )
@@ -108,18 +139,57 @@ subassign_hms <- function(x, i, value) {
 
 #' @exportS3Method NULL
 c.hms <- function(x, ...) {
+  vctrs_args <- c(
+    ".ptype", ".name_spec", ".name_repair", ".error_arg", ".error_call"
+  )
+  if (any(names(list(...)) %in% vctrs_args)) {
+    return(getExportedValue("vctrs", "vec_c")(x, ...))
+  }
+
   parts <- Filter(Negate(is.null), list(x, ...))
+  outer <- names(parts)
+  if (is.null(outer)) {
+    outer <- rep("", length(parts))
+  }
+  if (class(x)[1] != "hms") {
+    if (length(parts) > 1L) {
+      stop(
+        sprintf(
+          "Can't combine `..1` <%s> and `%s` <%s>.",
+          if (inherits(x, "AsIs")) typeof(x) else type_name(x),
+          if (nzchar(outer[2])) outer[2] else "..2",
+          type_name(parts[[2]])
+        ),
+        call. = FALSE
+      )
+    }
+    parts[[1]] <- as_hms(x)
+  }
   secs <- vector("list", length(parts))
   for (i in seq_along(parts)) {
     part <- parts[[i]]
-    if (inherits(part, "difftime") ||
-          (is.logical(part) && all(is.na(part)))) {
+    as_is <- inherits(part, "AsIs")
+    if (class(part)[1] == "hms") {
+      secs[[i]] <- as.numeric(new_hms(as.vector(unclass(part))))
+    } else if (class(part)[1] == "difftime") {
       secs[[i]] <- as.numeric(as_hms(part))
+    } else if (
+      is.logical(part) && is.null(dim(part)) && all(is.na(part)) && (
+        inherits(part, "vctrs_unspecified") ||
+          (!is.object(part) && length(part) > 0L)
+      )
+    ) {
+      secs[[i]] <- rep(NA_real_, length(part))
     } else {
+      msg <- scalar_message(part, "x")
+      if (!is.null(msg)) {
+        stop(msg, call. = FALSE)
+      }
       stop(
         sprintf(
-          "Can't combine `..1` <time> and `..%d` <%s>.",
-          i, type_name(part)
+          "Can't combine `..1` <time> and `%s` <%s>.",
+          if (nzchar(outer[i])) outer[i] else paste0("..", i),
+          if (as_is) typeof(part) else type_name(part)
         ),
         call. = FALSE
       )
@@ -128,8 +198,27 @@ c.hms <- function(x, ...) {
   out <- as.numeric(unlist(secs))
   nms <- lapply(parts, names)
   combined <- NULL
-  if (!all(vapply(nms, is.null, logical(1)))) {
+  if (any(nzchar(outer)) || !all(vapply(nms, is.null, logical(1)))) {
     for (i in seq_along(parts)) {
+      if (nzchar(outer[i]) && length(secs[[i]]) > 0L) {
+        inner <- nms[[i]]
+        if (length(secs[[i]]) > 1L || any(!is.na(inner) & nzchar(inner))) {
+          stop(
+            sprintf(
+              "Can't merge the outer name `%s` with a %s.\n%s",
+              outer[i],
+              if (length(secs[[i]]) > 1L) {
+                "vector of length > 1"
+              } else {
+                "named vector"
+              },
+              "Please supply a `.name_spec` specification."
+            ),
+            call. = FALSE
+          )
+        }
+        nms[[i]] <- outer[i]
+      }
       if (is.null(nms[[i]])) {
         nms[[i]] <- rep("", length(secs[[i]]))
       }
@@ -140,12 +229,29 @@ c.hms <- function(x, ...) {
 
   if (length(parts) == 1L) {
     names(out) <- combined
-    return(structure(out, class = c("hms", "difftime"), units = "secs"))
+    return(structure(
+      out,
+      class = c("hms", "difftime"),
+      units = attr(parts[[1]], "units")
+    ))
   }
 
   res <- new_hms(out)
   names(res) <- combined
   res
+}
+
+#' @exportS3Method NULL
+rep.hms <- function(x, ...) {
+  structure(rep(unclass(x), ...), class = oldClass(x), units = attr(x, "units"))
+}
+
+#' @exportS3Method NULL
+as.list.hms <- function(x, ...) {
+  lapply(
+    unclass(x), structure,
+    class = oldClass(x), units = attr(x, "units")
+  )
 }
 
 #' @exportS3Method NULL
@@ -166,7 +272,7 @@ seq.hms <- function(from = hms(1), to = hms(1), by = NULL, ...) {
   }
 
   from <- as.numeric(as_hms(from))
-  to <- as.numeric(to)
+  to <- as.numeric(as_hms(to))
 
   if (is.null(by)) {
     return(new_hms(as.numeric(seq(from, to, ...))))

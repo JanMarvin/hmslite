@@ -6,6 +6,8 @@
 \alias{hmslite-package}
 \title{hmslite: Time of Day Values Without Dependencies}
 \description{
+\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+
 Implements an S3 class for storing and formatting time-of-day values, based on the 'difftime' class. Follows the interface of the 'hms' package but uses base R only, so it has no dependencies beyond R itself. Integration with 'vctrs' and 'pillar' is registered when those packages are loaded.
 }
 \seealso{

@@ -1,6 +1,8 @@
 out <- if (length(commandArgs(TRUE))) commandArgs(TRUE)[[1]] else "site"
 dir.create(file.path(out, "reference"), recursive = TRUE, showWarnings = FALSE)
 
+file.copy("man/figures/logo.png", out, overwrite = TRUE)
+
 vignettes <- list.files("vignettes", pattern = "\\.Rmd$", full.names = TRUE)
 # local css files are looked up next to the output
 file.copy("vignettes/dark.css", out)
@@ -37,6 +39,7 @@ for (name in names(topics)) {
   body <- page[(grep("<body", page)[1] + 1L):(grep("</body>", page)[1] - 1L)]
   body <- body[!grepl("<div class=\"container\">|^</div>$", body)]
   body <- body[!grepl("R Documentation</td></tr></table>", body, fixed = TRUE)]
+  body <- gsub("../help/figures/", "../", body, fixed = TRUE)
 
   ex <- tempfile(fileext = ".R")
   tools::Rd2ex(f, out = ex)
@@ -71,6 +74,8 @@ index <- c(
   "---",
   "title: hmslite",
   "---",
+  "",
+  "<img src=\"logo.png\" align=\"right\" height=\"139\" alt=\"\" />",
   "",
   "A slim drop-in replacement for [hms](https://hms.tidyverse.org/), using base R only.",
   "",
@@ -145,7 +150,8 @@ for (page in pages) {
   html <- paste(readLines(path, warn = FALSE), collapse = "\n")
   # the vignettes include dark.css themselves
   css <- if (page %in% names(titles)) nav_css else paste0(nav_css, "\n", dark_css)
-  html <- sub("</head>", paste0(css, "\n</head>"), html, fixed = TRUE)
+  icon <- paste0("<link rel=\"icon\" type=\"image/png\" href=\"", root, "logo.png\">")
+  html <- sub("</head>", paste0(css, "\n", icon, "\n</head>"), html, fixed = TRUE)
   html <- sub("<body>", paste0("<body>\n", paste(nav, collapse = "\n")), html, fixed = TRUE)
   writeLines(html, path)
 }

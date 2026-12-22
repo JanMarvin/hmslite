@@ -40,3 +40,12 @@ jobs:
         run: Rscript tools/hms-compat.R
         env:
           HMS_TESTS: hms-src/tests/testthat
+
+      - name: Load and unload hmslite and hms in random order
+        run: Rscript tools/load-order.R "$GITHUB_RUN_NUMBER"
+
+      - name: Compare hmslite against hms on random expressions
+        run: |
+          Rscript tools/fuzz.R hms "$RUNNER_TEMP/hms.rds" 20000 "$GITHUB_RUN_NUMBER"
+          Rscript tools/fuzz.R hmslite "$RUNNER_TEMP/hmslite.rds" 20000 "$GITHUB_RUN_NUMBER"
+          Rscript tools/fuzz-compare.R "$RUNNER_TEMP/hms.rds" "$RUNNER_TEMP/hmslite.rds"

@@ -115,7 +115,17 @@ misc_code <- function() {
   pick(c(
     "NULL", "NA", "TRUE", "c(NA, NA)", "factor(c('a', 'b'))", "list(1)", "'a'",
     "1L", "1i", "character()", "numeric()", "NA_character_", "FALSE",
-    "matrix(1:4, 2)", "c(a = 1, b = 2)", "c(u = NA)", "structure(1:2, names = c('p', 'q'), class = 'difftime', units = 'secs')"
+    "matrix(1:4, 2)", "c(a = 1, b = 2)", "c(u = NA)", "I(1)", "I('01:02:03')",
+    "I(hms(1))", "I(NA)", "logical()", "matrix(NA, 1, 2)", "array(1, 2)",
+    "matrix('a')", "structure(1, foo = 'x')", "structure(1, class = 'foo')",
+    "structure(list(1), class = 'foo')", "unspecified(2)", "unspecified()", "sum",
+    "function(x) x", "quote(a)", "quote(a + b)", "y ~ x", "expression(a)",
+    "globalenv()", "raw(1)", "ordered('a')", "factor(NA)", "list()", "list(NA)",
+    "package_version('1.0')",
+    "structure(1, units = 'secs', class = c('foo', 'difftime'))",
+    "structure('01:02:03', class = c('foo', 'character'))",
+    "structure(1, class = c('foo', 'POSIXct', 'POSIXt'))",
+    "structure(NA, class = c('foo', 'logical'))", "structure(1:2, names = c('p', 'q'), class = 'difftime', units = 'secs')"
   ))
 }
 
@@ -142,7 +152,15 @@ hms_call <- function() {
   if (runif(1L) < 0.15) given <- given[-1L]
   if (length(given) == 0L) return("hms()")
   values <- vapply(given, function(g) {
-    if (runif(1L) < 0.1) pick(c("'a'", "NA_character_", "character()", "NULL", "TRUE")) else num_code()
+    if (runif(1L) < 0.15) {
+      pick(c(
+        "'a'", "NA_character_", "character()", "NULL", "TRUE", "list(NA)", "list()",
+        "sum", "factor(NA)", "matrix(1:4, 2)", "matrix(1:2, 1)", "array(1:2, 2)",
+        "array(1:4, c(1, 2, 2))", "I(1)", "hms(1)", "logical()"
+      ))
+    } else {
+      num_code()
+    }
   }, character(1))
   if (runif(1L) < 0.5) {
     sprintf("hms(%s)", paste0(given, " = ", values, collapse = ", "))
@@ -175,6 +193,23 @@ ops <- list(
   paste = function() sprintf("paste(%s)", hms_code()),
   c = function() sprintf("c(%s, %s)", hms_code(), any_code()),
   c_rev = function() sprintf("c(%s, %s)", any_code(), hms_code()),
+  c_named = function() sprintf("c(%s, %s = %s)", hms_code(), pick(c("a", "b", "`a b`", "recursive")), any_code()),
+  c_ptype = function() sprintf("c(%s, .ptype = %s)", hms_code(), pick(c("hms()", "double()", "character()", "NULL"))),
+  as_is = function() sprintf(pick(c(
+    "as.character(I(%s))", "format(I(%s))", "as.POSIXct(I(%s))",
+    "capture.output(print(data.frame(a = I(%s))))"
+  )), hms_code()),
+  as_hms_empty = function() pick(c("as_hms()", "as_hms(1, )", "as_hms(1, , 2)", "as_hms(1, a = )")),
+  dims = function() sprintf(
+    "{x <- hms(%s); dim(x) <- c(1, length(x)); %s}", num_code(),
+    pick(c("as.character(x)", "format(x)", "x[1] <- 1", "x[[1]]", "round_hms(x, 5)", "vec_cast(x, 1)", "x[1, ]"))
+  ),
+  s4 = function() sprintf(pick(c(
+    "is(%s, 'difftime')", "is(%s)",
+    "{setClass('S', representation(t = 'hms')); new('S', t = %s)@t}",
+    "{setGeneric('g', function(z) standardGeneric('g')); setMethod('g', 'difftime', function(z) 'dt'); g(%s)}"
+  )), hms_code()),
+  as_list = function() sprintf("as.list(%s)", hms_code()),
   c_three = function() sprintf("c(%s, %s, %s)", hms_code(), any_code(), hms_code()),
   rep = function() sprintf("rep(%s, %s)", hms_code(), pick(c(
     "2", "times = 3", "each = 2", "length.out = 5", "0", "times = c(1, 2)", "NA"

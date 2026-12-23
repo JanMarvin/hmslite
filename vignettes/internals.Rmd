@@ -219,6 +219,9 @@ All of this is checked, not assumed. The repository contains:
   with hms and once with hmslite. Classes, printed output, values, warnings
   and error messages are compared. The expressions are built as strings, so
   they do not depend on either package. The current result is no differences.
+- **Reverse dependencies** (`tools/revdep.R`). The CRAN packages that use hms are
+  checked twice, once with hms and once with hmslite in its place. This is run
+  on demand, not for every change.
 
 The hms test suite, the load orders and the fuzzer are run by GitHub Actions for
 every change and once a week, so a change of behavior in hms shows up as a

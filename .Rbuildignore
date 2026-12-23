@@ -7,3 +7,4 @@
 ^\.Rproj\.user$
 ^site$
 ^inst/logo$
+^revdep$

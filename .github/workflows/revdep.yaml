@@ -1,0 +1,42 @@
+on:
+  push:
+    branches: [revdep]
+  workflow_dispatch:
+
+name: revdep
+
+permissions: read-all
+
+jobs:
+  revdep:
+    runs-on: ubuntu-latest
+    container: rocker/r2u:latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check reverse dependencies with hms and with hmslite
+        run: Rscript tools/revdep.R ${{ matrix.shard }} 8
+
+      - name: Show the report
+        if: always()
+        shell: bash
+        run: |
+          if [ -f revdep/report.txt ]; then
+            { echo '```'; cat revdep/report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the changed checks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: revdep-${{ matrix.shard }}
+          path: |
+            revdep/report.txt
+            revdep/*/*.Rcheck/00check.log
+            revdep/*/*.Rcheck/00install.out
+            revdep/*/*.Rcheck/tests/*.Rout*

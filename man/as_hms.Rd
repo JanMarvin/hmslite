@@ -52,7 +52,9 @@ logical vector consisting of \code{NA} only.}
 
 \item{...}{Unused. Supplying arguments here is an error.}
 
-\item{tz}{Time zone used by the deprecated \code{as.hms()} for \code{POSIXt} input.}
+\item{tz}{Time zone used by the deprecated \code{as.hms()} for \code{POSIXt} input. If
+not given, the pkgconfig setting \code{hms::default_tz} is used if there is one,
+otherwise the current time zone.}
 }
 \value{
 An object of class \code{hms}.

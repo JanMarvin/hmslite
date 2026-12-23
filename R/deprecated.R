@@ -1,7 +1,9 @@
 deprecation_state <- new.env(parent = emptyenv())
 
 #' @rdname as_hms
-#' @param tz Time zone used by the deprecated `as.hms()` for `POSIXt` input.
+#' @param tz Time zone used by the deprecated `as.hms()` for `POSIXt` input. If
+#'   not given, the pkgconfig setting `hms::default_tz` is used if there is one,
+#'   otherwise the current time zone.
 #' @export
 as.hms <- function(x, ...) {
   if (is.null(deprecation_state$as_hms)) {
@@ -26,12 +28,18 @@ as.hms.default <- function(x, ...) {
 #' @rdname as_hms
 #' @export
 as.hms.POSIXt <- function(x, tz = "", ...) {
+  if (missing(tz) && is_loaded("pkgconfig")) {
+    tz <- getExportedValue("pkgconfig", "get_config")("hms::default_tz", "")
+  }
   as_hms(as.POSIXlt(x, tz = tz))
 }
 
 #' @rdname as_hms
 #' @export
 as.hms.POSIXlt <- function(x, tz = "", ...) {
+  if (missing(tz) && is_loaded("pkgconfig")) {
+    tz <- getExportedValue("pkgconfig", "get_config")("hms::default_tz", "")
+  }
   as_hms(as.POSIXlt(as.POSIXct(x), tz = tz))
 }
 

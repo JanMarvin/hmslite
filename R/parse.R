@@ -25,12 +25,14 @@ parse_time <- function(x, format) {
   }
 
   x <- as.character(x)
-  repeated <- length(x) <= 1000L ||
-    length(unique(x[seq_len(1000L)])) < 900L
-  keys <- if (repeated) unique(x) else x
+  keys <- unique(x)
+  repeated <- length(keys) < 0.95 * length(x)
+  if (!repeated) {
+    keys <- x
+  }
   parsed <- strptime(
-    paste("1970-01-01", keys),
-    format = paste("%Y-%m-%d", format),
+    paste0("1970-01-01 ", keys),
+    format = paste0("%Y-%m-%d ", format),
     tz = "UTC"
   )
 

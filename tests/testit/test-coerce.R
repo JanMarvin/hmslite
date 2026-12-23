@@ -246,3 +246,30 @@ assert(
   grepl("<foo>", err(c(hms(1), structure(NA, class = c("foo", "logical")))),
         fixed = TRUE)
 )
+
+if (is_installed("pkgconfig")) {
+  config <- asNamespace("pkgconfig")
+  tokyo <- as.POSIXct("1970-01-01 09:00:00", tz = "Asia/Tokyo")
+  config$set_config_in("hms::default_tz" = "UTC", .in = globalenv())
+  from_ct <- suppressWarnings(as.hms(tokyo))
+  from_lt <- as.hms(as.POSIXlt(tokyo))
+  explicit <- as.hms(tokyo, tz = "Asia/Tokyo")
+  config$set_config_in("hms::default_tz" = "", .in = globalenv())
+  assert(
+    "deprecated as.hms() uses the time zone set with pkgconfig",
+    identical(from_ct, hms(0)),
+    identical(from_lt, hms(0)),
+    identical(explicit, hms(hours = 9))
+  )
+}
+
+few_repeats <- c(
+  sprintf("01:%02d:%02d", rep(0:32, each = 60), 0:59), "01:00:00"
+)
+half_repeats <- rep(few_repeats[1:1000], 2)
+assert(
+  "parsing gives the same result however many strings repeat",
+  identical(parse_hms(few_repeats), hms(c(3600 + 0:1979, 3600))),
+  identical(parse_hms(half_repeats), hms(rep(3600 + 0:999, 2))),
+  identical(parse_hms(rev(half_repeats)), hms(rev(rep(3600 + 0:999, 2))))
+)

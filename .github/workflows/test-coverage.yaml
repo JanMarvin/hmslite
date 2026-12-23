@@ -22,7 +22,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::covr, any::xml2, any::vctrs
+          extra-packages: any::covr, any::xml2, any::vctrs, any::pkgconfig
           needs: coverage
 
       - name: Test coverage

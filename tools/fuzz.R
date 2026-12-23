@@ -259,6 +259,10 @@ ops <- list(
   vec_slice = function() sprintf("vec_slice(%s, %s)", hms_code(), pick(c("1", "c(2, 1)", "integer()", "NA_integer_", "2:3"))),
   vec_rep = function() sprintf("vec_rep(%s, %d)", hms_code(), sample(0:3, 1L)),
   deprecated = function() sprintf("%s(%s)", pick(c("as.hms", "is.hms")), any_code()),
+  deprecated_config = function() sprintf(
+    "{pkgconfig::set_config('hms::default_tz' = '%s'); tryCatch(as.hms(%s), finally = pkgconfig::set_config('hms::default_tz' = ''))}",
+    pick(c("UTC", "Asia/Tokyo", "America/New_York")), time_code()
+  ),
   deprecated_tz = function() sprintf("as.hms(%s, tz = 'UTC')", time_code()),
   type = function() sprintf("{x <- %s; list(is.double(x), is.numeric(x), is.integer(x))}", hms_code())
 )

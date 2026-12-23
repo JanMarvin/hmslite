@@ -158,13 +158,18 @@ The steps, written out as hmslite does them:
 3. Pad the hours to a common width, with the sign in front.
 4. `NA` stays `NA`.
 
+`formatC()` is the slow part. It is called only for the distinct hours,
+minutes, seconds and fractions, and the results are mapped back to all
+positions. There are never more than 60 distinct minutes, however long the
+vector is.
+
 ## Parsing
 
 `parse_hms()` and `parse_hm()` call `strptime()` once for every *distinct*
 input string and then map the results back to the positions of the input. If
 at least 95% of the strings are distinct, every string is parsed instead.
-Real data usually contains the same times many times over, so this is much
-faster than parsing each element. Values that cannot be parsed give `NA`.
+The more often strings repeat, the more time this saves. Values that cannot be
+parsed give `NA`.
 
 ```{r}
 parse_hms(c("01:02:03", "01:02:03", "25:00:00", NA))
@@ -182,11 +187,10 @@ bit.
 
 hms signals errors with rlang and cli. hmslite signals base R errors with the
 same message text (the few exceptions are listed at the end), including the
-details that are easy to miss: list
-formatting of problem arguments, the wording of `c()` failing on a type
-mismatch, and the hash that vctrs adds to the type name of a factor. The
-hash is computed with rlang when rlang happens to be installed and omitted
-otherwise.
+details that are easy to miss: list formatting of problem arguments, the wording
+of `c()` failing on a type mismatch, and the hash that vctrs adds to the type
+name of a factor. The hash is computed with rlang when rlang happens to be
+installed and omitted otherwise.
 
 ```{r}
 tryCatch(c(hms(1), "a"), error = conditionMessage)
@@ -210,8 +214,8 @@ All of this is checked, not assumed. The repository contains:
   are loaded and unloaded in random sequences. After each step every method has
   to belong to the right package, and no method or hook may be left behind.
 - **A differential fuzzer** (`tools/fuzz.R`, `tools/fuzz-compare.R`).
-  Seeded, randomly generated expressions (about 60 operation
-  templates applied to random numbers, strings, date-times and other inputs) are evaluated once
+  Seeded, randomly generated expressions (about 60 operation templates applied
+  to random numbers, strings, date-times and other inputs) are evaluated once
   with hms and once with hmslite. Classes, printed output, values, warnings
   and error messages are compared. The expressions are built as strings, so
   they do not depend on either package. The current result is no differences.
@@ -226,11 +230,12 @@ failing job.
   malformed input differ in wording, for example `digits = NA` in
   `round_hms()`.
 - `round_hms()` and its relatives reject factors. hms returns an invalid factor.
-- hmslite follows hms, including its odd corners. Where hms has a quirk, hmslite
-  reproduces it. Whether to fix such cases is a question for hms first, so that
-  both packages keep agreeing.
-- Parsing is as fast as in hms when every string is different and several times
-  faster when strings repeat, as time columns usually do.
+- `c()` on a matrix of times keeps all values. hms keeps only as many as there
+  are rows.
+- Otherwise hmslite follows hms, including its odd corners. Whether to fix such
+  cases is a question for hms first, so that both packages keep agreeing.
+- Parsing takes about as long as in hms when every string is different. It is
+  faster when strings repeat, and formatting is faster for long vectors.
 - Features added to hms after the last comparison are not present until they
   are added here.
 - R 3.5.0 or later is required. The code uses nothing newer than that.

@@ -107,8 +107,8 @@ caused by new hms releases show up quickly.
 - A quicker start: loading hmslite takes a fraction of a second, while
   loading hms takes several times as long.
 - Plain, small, readable code that is easy to inspect.
-- Everyday work is as fast as with hms or faster. Reading a large number of
-  whole-second times is several times faster.
+- Everyday work is as fast as with hms or faster. The gain is largest when
+  reading many times that repeat, and when printing or exporting long columns.
 
 **What you give up**
 

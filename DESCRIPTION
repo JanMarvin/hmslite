@@ -1,6 +1,6 @@
 Package: hmslite
 Title: Time of Day Values Without Dependencies
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: c(
     person("Jan Marvin", "Garbuszus", email = "jan.garbuszus@ruhr-uni-bochum.de",
            role = c("aut", "cre")),

@@ -37,16 +37,15 @@ hms <- function(seconds = NULL, minutes = NULL, hours = NULL, days = NULL) {
       !any(vapply(leading, is.object, logical(1))) &&
       all(vapply(leading, function(v) is.null(dim(v)), logical(1)))
   ) {
-    n <- max(lens)
-    secs <- rep_len(as.numeric(seconds), n) * 1
+    secs <- as.numeric(seconds)
     if (n_given > 1L) {
-      secs <- secs + rep_len(as.numeric(minutes), n) * 60
+      secs <- secs + as.numeric(minutes) * 60
     }
     if (n_given > 2L) {
-      secs <- secs + rep_len(as.numeric(hours), n) * 3600
+      secs <- secs + as.numeric(hours) * 3600
     }
     if (n_given > 3L) {
-      secs <- secs + rep_len(as.numeric(days), n) * 86400
+      secs <- secs + as.numeric(days) * 86400
     }
     return(new_hms(secs))
   }
@@ -153,7 +152,12 @@ new_hms <- function(x = numeric()) {
       call. = FALSE
     )
   }
-  structure(x, units = "secs", class = c("hms", "difftime"))
+  attributes(x) <- list(
+    names = names(x),
+    units = "secs",
+    class = c("hms", "difftime")
+  )
+  x
 }
 
 #' @rdname hms

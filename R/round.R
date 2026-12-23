@@ -22,8 +22,11 @@ round_hms <- function(x, secs = NULL, digits = NULL) {
   if (is.data.frame(x)) {
     stop("`x` must be a vector, not a data frame.", call. = FALSE)
   }
-  out <- round(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
+  if (identical(attrs$class, c("hms", "difftime"))) {
+    attributes(x) <- NULL
+  }
+  out <- round(as.numeric(x) / secs) * secs
   attrs[c("names", "dim", "dimnames")] <- NULL
   attributes(out) <- attrs
   out
@@ -36,8 +39,11 @@ trunc_hms <- function(x, secs = NULL, digits = NULL) {
   if (is.data.frame(x)) {
     stop("`x` must be a vector, not a data frame.", call. = FALSE)
   }
-  out <- trunc(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
+  if (identical(attrs$class, c("hms", "difftime"))) {
+    attributes(x) <- NULL
+  }
+  out <- trunc(as.numeric(x) / secs) * secs
   attrs[c("names", "dim", "dimnames")] <- NULL
   attributes(out) <- attrs
   out
@@ -50,8 +56,11 @@ ceiling_hms <- function(x, secs = NULL, digits = NULL) {
   if (is.data.frame(x)) {
     stop("`x` must be a vector, not a data frame.", call. = FALSE)
   }
-  out <- ceiling(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
+  if (identical(attrs$class, c("hms", "difftime"))) {
+    attributes(x) <- NULL
+  }
+  out <- ceiling(as.numeric(x) / secs) * secs
   attrs[c("names", "dim", "dimnames")] <- NULL
   attributes(out) <- attrs
   out
@@ -64,8 +73,11 @@ floor_hms <- function(x, secs = NULL, digits = NULL) {
   if (is.data.frame(x)) {
     stop("`x` must be a vector, not a data frame.", call. = FALSE)
   }
-  out <- floor(as.numeric(x) / secs) * secs
   attrs <- attributes(x)
+  if (identical(attrs$class, c("hms", "difftime"))) {
+    attributes(x) <- NULL
+  }
+  out <- floor(as.numeric(x) / secs) * secs
   attrs[c("names", "dim", "dimnames")] <- NULL
   attributes(out) <- attrs
   out

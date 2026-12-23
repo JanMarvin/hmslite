@@ -92,7 +92,8 @@ vctrs_methods <- function() {
       getExportedValue("vctrs", "vec_cast")(x, to, ...)
     }),
     list("vec_cast.POSIXct", "hms", function(x, to, ...) {
-      as.POSIXct(x, tz = "UTC")
+      attributes(x) <- NULL
+      structure(as.numeric(x), tzone = "UTC", class = c("POSIXct", "POSIXt"))
     }),
     list("vec_cast.POSIXlt", "hms", function(x, to, ...) {
       as.POSIXlt(x, tz = "UTC")
@@ -101,17 +102,12 @@ vctrs_methods <- function() {
       as.character(x)
     }),
     list("vec_cast.double", "hms", function(x, to, ...) {
-      out <- as.numeric(x)
-      if (is.null(dim(x))) {
-        names(out) <- names(x)
-      } else {
-        dim(out) <- dim(x)
-        dimnames(out) <- dimnames(x)
-      }
-      out
+      attrs <- attributes(x)
+      attributes(x) <- attrs[names(attrs) %in% c("names", "dim", "dimnames")]
+      x
     }),
     list("vec_cast.integer", "hms", function(x, to, ...) {
-      as.integer(as.numeric(x))
+      as.integer(unclass(x))
     }),
     list("vec_ptype_abbr", "hms", function(x, ...) "time"),
     list("vec_ptype_full", "hms", function(x, ...) "time")

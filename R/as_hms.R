@@ -134,6 +134,7 @@ as_hms.difftime <- function(x, ...) {
     return(as_hms.default(x))
   }
   units(x) <- "secs"
+  attributes(x) <- NULL
   new_hms(as.numeric(x))
 }
 
@@ -170,12 +171,13 @@ as_hms.POSIXt <- function(x, ...) {
 
 #' @exportS3Method NULL
 as.POSIXct.hms <- function(x, ...) {
-  if (setdiff(class(x), "AsIs")[1] != "hms") {
+  if (class(x)[1] != "hms" && setdiff(class(x), "AsIs")[1] != "hms") {
     stop(
       sprintf("Can't convert `x` <%s> to <datetime<local>>.", type_name(x)),
       call. = FALSE
     )
   }
+  attributes(x) <- NULL
   structure(
     as.numeric(x),
     tzone = "UTC",

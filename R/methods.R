@@ -24,23 +24,26 @@ decompose_hms <- function(x) {
 }
 
 two_digits <- function(x) {
-  formatC(x, format = "f", digits = 0, width = 2, flag = "0")
+  values <- unique(x)
+  shown <- formatC(values, format = "f", digits = 0, width = 2, flag = "0")
+  shown[match(x, values)]
 }
 
 tic_strings <- function(tics) {
   if (length(tics) == 0L) {
     return(character())
   }
-  secs <- tics / 1e6
+  values <- unique(tics)
+  secs <- values / 1e6
   shown <- format(secs, scientific = FALSE, digits = 7L)
   digits <- max(min(max(nchar(shown) - 2L), 6L), 0L)
-  out <- formatC(secs, format = "f", digits = digits)
-  sub("^0", "", out)
+  out <- sub("^0", "", formatC(secs, format = "f", digits = digits))
+  out[match(tics, values)]
 }
 
 #' @exportS3Method NULL
 as.character.hms <- function(x, ...) {
-  if (setdiff(class(x), "AsIs")[1] != "hms") {
+  if (class(x)[1] != "hms" && setdiff(class(x), "AsIs")[1] != "hms") {
     stop(
       sprintf("Can't convert `x` <%s> to <character>.", type_name(x)),
       call. = FALSE
@@ -59,7 +62,7 @@ as.character.hms <- function(x, ...) {
   hours <- format(two_digits(p$hours), justify = "right")
 
   out <- paste0(
-    ifelse(p$sign, "-", ""),
+    c("", "-")[p$sign + 1L],
     hours,
     ":",
     two_digits(p$minute_of_hour),
@@ -105,7 +108,9 @@ subassign_hms <- function(x, i, value) {
   if (missing(i)) {
     i <- TRUE
   }
-  secs <- as.numeric(x)
+  secs <- x
+  attributes(secs) <- NULL
+  secs <- as.numeric(secs)
   if (is.null(dim(x))) {
     names(secs) <- names(x)
   } else {
@@ -133,7 +138,7 @@ subassign_hms <- function(x, i, value) {
       stop(msg, call. = FALSE)
     }
   )
-  secs[i] <- as.numeric(value)
+  secs[i] <- value
   new_hms(secs)
 }
 
@@ -170,7 +175,9 @@ c.hms <- function(x, ...) {
     part <- parts[[i]]
     as_is <- inherits(part, "AsIs")
     if (class(part)[1] == "hms") {
-      secs[[i]] <- as.numeric(new_hms(as.vector(unclass(part))))
+      attributes(part) <- NULL
+      new_hms(part)
+      secs[[i]] <- part
     } else if (class(part)[1] == "difftime") {
       secs[[i]] <- as.numeric(as_hms(part))
     } else if (
@@ -256,6 +263,7 @@ as.list.hms <- function(x, ...) {
 
 #' @exportS3Method NULL
 unique.hms <- function(x, incomparables = FALSE, ...) {
+  attributes(x) <- NULL
   new_hms(unique(as.numeric(x), incomparables = incomparables, ...))
 }
 

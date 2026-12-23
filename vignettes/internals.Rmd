@@ -48,7 +48,7 @@ A package normally declares its S3 methods in `NAMESPACE`. hmslite does not,
 for the methods on base generics (`format`, `print`, `c`, `seq`,
 `unique`, `[[`, `[<-`, `units<-`, `as.character`, `as.POSIXct`,
 `as.POSIXlt`). They are registered in `.onLoad()` with `registerS3method()`
-instead, and only if hms is not loaded. Old versions of R have no `difftime`
+instead, and only if hms is not in charge. Old versions of R have no `difftime`
 methods for `rep` and `as.list`; there, hmslite registers its own as well.
 
 The reason is the load order. S3 methods are stored per generic and class in
@@ -73,8 +73,8 @@ The consequences:
 | hms unloaded, hmslite still loaded | hmslite registers its methods, in either load order |
 | hms fails to load | hmslite methods stay registered |
 
-In the last case the replacement is done by R, and the message about
-overwritten S3 methods is the usual one. The constructors and other plain
+If hms is loaded second, R itself replaces the methods and prints its usual
+message about overwritten S3 methods. The constructors and other plain
 functions (`hms()`, `as_hms()`, ...) live in each package's own namespace
 and do not interfere. Because the class attribute is identical, either
 package's constructors can create objects the other one prints.
@@ -102,7 +102,7 @@ is(hms(1), "difftime")
 
 `unloadNamespace("hmslite")` removes only what hmslite registered: its entries
 in the base S3 table, the vctrs and pillar entries described below, and the
-package-load hooks it set. Entries belonging to hms are left alone, so
+hooks it set. Entries belonging to hms are left alone, so
 unloading hmslite while hms is active is harmless.
 
 ## Optional integrations: vctrs and pillar
@@ -162,7 +162,7 @@ The steps, written out as hmslite does them:
 
 `parse_hms()` and `parse_hm()` call `strptime()` once for every *distinct*
 input string and then map the results back to the positions of the input. If
-nearly all of the first 1000 strings differ, every string is parsed instead.
+at least 95% of the strings are distinct, every string is parsed instead.
 Real data usually contains the same times many times over, so this is much
 faster than parsing each element. Values that cannot be parsed give `NA`.
 
@@ -181,7 +181,8 @@ bit.
 ## Errors
 
 hms signals errors with rlang and cli. hmslite signals base R errors with the
-same message text, including the details that are easy to miss: list
+same message text (the few exceptions are listed at the end), including the
+details that are easy to miss: list
 formatting of problem arguments, the wording of `c()` failing on a type
 mismatch, and the hash that vctrs adds to the type name of a factor. The
 hash is computed with rlang when rlang happens to be installed and omitted
@@ -209,28 +210,27 @@ All of this is checked, not assumed. The repository contains:
   are loaded and unloaded in random sequences. After each step every method has
   to belong to the right package, and no method or hook may be left behind.
 - **A differential fuzzer** (`tools/fuzz.R`, `tools/fuzz-compare.R`).
-  Seeded, randomly generated expressions (58 operation templates applied
-  to random numbers, strings, date-times and other inputs) are evaluated once
+  Seeded, randomly generated expressions (about 60 operation
+  templates applied to random numbers, strings, date-times and other inputs) are evaluated once
   with hms and once with hmslite. Classes, printed output, values, warnings
   and error messages are compared. The expressions are built as strings, so
   they do not depend on either package. The current result is no differences.
 
-The hms test suite, the load orders and the fuzzer are run by GitHub Actions for every
-change and once a week, so a change of behavior in hms shows up as a failing
-job.
+The hms test suite, the load orders and the fuzzer are run by GitHub Actions for
+every change and once a week, so a change of behavior in hms shows up as a
+failing job.
 
 ## Differences and limits
 
 - Error conditions are base R conditions (see above). A few messages for
-  malformed input differ in wording, for example a missing `digits` in
+  malformed input differ in wording, for example `digits = NA` in
   `round_hms()`.
-- The deprecated `as.hms()` ignores the pkgconfig setting `hms::default_tz`.
+- `round_hms()` and its relatives reject factors. hms returns an invalid factor.
 - hmslite follows hms, including its odd corners. Where hms has a quirk, hmslite
   reproduces it. Whether to fix such cases is a question for hms first, so that
   both packages keep agreeing.
-- Parsing is as fast as in hms when every string is different (a million
-  distinct strings with fractional seconds take about the same time) and
-  several times faster when strings repeat, as time columns usually do.
+- Parsing is as fast as in hms when every string is different and several times
+  faster when strings repeat, as time columns usually do.
 - Features added to hms after the last comparison are not present until they
   are added here.
 - R 3.5.0 or later is required. The code uses nothing newer than that.

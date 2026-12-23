@@ -86,13 +86,15 @@ Two further things are worth knowing:
 
 ## How we make sure it is the same
 
-A look-alike is only useful if it behaves the same. Three kinds of checks are
+A look-alike is only useful if it behaves the same. Four kinds of checks are
 run for every change:
 
 1. hmslite's own tests.
 2. The complete test collection of hms itself, run against hmslite.
 3. A comparison of thousands of small commands, run once with hms and once with
    hmslite, comparing every result and every error message.
+4. Loading and unloading both packages in random order, to see that the right one
+   is in charge at every step.
 
 A weekly job repeats these checks against the newest hms, so differences
 caused by new hms releases show up quickly.

@@ -18,5 +18,5 @@ git am inst/patches/keep-class.patch
   cannot choose between two different methods for an operator: they warn and use
   neither, and adding a time to a `Date` would then add seconds as days.
 
-With `keep-class.patch` the results differ from hms, so `tools/fuzz.R` reports
-differences.
+With either patch the results differ from the released hms, so `tools/fuzz.R`
+reports differences.
